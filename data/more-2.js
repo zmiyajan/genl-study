@@ -24,7 +24,7 @@
 +الاختيار الأول لأغلب مشاريع التخصيص. جرب rank من 8 إلى 32.
 !rank أعلى = قدرة أكثر وذاكرة أكثر. الأوزان الأصلية مجمدة. و LoRA يقلل ذاكرة التدريب، مو ذاكرة النموذج الأساسي نفسه.
 =tree|Input|W: frozen, big|*A × B: trained, small|#الـ input يمر على الاثنين، ونجمع الناتجين
-=math|W′ = W + A × B      (d × r) × (r × d)
+=math|W′ = W + \under{A}{d × r} × \under{B}{r × d}|~W′ = W + A × B      (d × r) × (r × d)|#W مجمّدة. A و B صغيرة لأن r أصغر بكثير من d
 @88
 النموذج الأساسي محفوظ بـ 4-bit (نوع اسمه NF4)، وطبقات LoRA بدقة 16-bit تتدرب فوقه. الورقة الأصلية دربت نموذج 65B على GPU واحد بـ 48GB.
 +عندك GPU واحد وتبغى تخصص نموذج كبير.
@@ -130,7 +130,7 @@ TF: كم مرة طلعت الكلمة في هذا المستند. IDF: كم هي
 +بحث بسيط، كلمات مفتاحية، و baseline سريع للتصنيف.
 !ما يفهم المعنى ولا الترتيب: car و automobile ما لهم علاقة عنده. الـ BM25 نسخة محسنة منه.
 =bars|"the"=2|"model"=30|"LoRA"=95*|#درجات TF-IDF لكلمات في مقال عن LoRA
-=math|TF-IDF = TF × log( N / documents containing the word )
+=math|\text{TF-IDF} = \text{TF} × \text{log}(\frac{N}{\text{df}})|~TF-IDF = TF × log( N / documents containing the word )|#TF تكرار الكلمة هنا، N عدد المستندات، df كم مستند فيه الكلمة
 @109
 unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram يحسب احتمال الكلمة من اللي قبلها بالعد.
 +في الـ EDA تشوف العبارات المتكررة مثل "credit card". وداخل BLEU و ROUGE.
@@ -171,7 +171,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 +تقييم regression. مع MAE أو RMSE عشان تعرف الخطأ بالوحدة الحقيقية.
 !الـ R² مو accuracy ولا للتصنيف. وعالي على التدريب بس ممكن يكون overfitting.
 =plot|r2|#يسار: النقاط قريبة من الخط. يمين: متفرقة
-=math|R² = 1 − (model error ÷ error of always guessing the mean)
+=math|R^{2} = 1 − \frac{\sum_{i} (y_{i} − ŷ_{i})^{2}}{\sum_{i} (y_{i} − ȳ)^{2}}|~R² = 1 − (model error ÷ error of always guessing the mean)|#فوق: خطأ نموذجك. تحت: خطأ واحد يخمّن المتوسط ȳ دايماً
 @117
 اسأل نفسك وش السؤال: علاقة، توزيع، مقارنة، ولا تغير مع الوقت؟ الـ box plot يبين الوسيط والقيم الشاذة. الـ heatmap للعلاقات بين أعمدة كثيرة أو confusion matrix.
 +الـ loss مع الـ epochs: line. أطوال النصوص: histogram. عدد كل فئة: bar.
@@ -212,7 +212,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 +الـ recall أهم لما يفوتك شي خطير (سرطان، احتيال). الـ precision أهم لما الإنذار الغلط مزعج (سبام).
 !لو رفعت الـ threshold: precision غالباً يزيد و recall ينقص. الـ F1 متوسط توافقي، فلو واحد منهم ضعيف ينزل.
 =grid|,Predicted spam,Predicted ok|Real spam:*TP 6,FN 4|Real ok:FP 2,*TN 88|#Confusion matrix للمثال
-=math|Precision = TP/(TP+FP)    Recall = TP/(TP+FN)    F1 = 2PR/(P+R)
+=math|\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}|\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}|\text{F1} = \frac{2 × P × R}{P + R}|~Precision = TP/(TP+FP)    Recall = TP/(TP+FN)    F1 = 2PR/(P+R)|#TP مسكناه صح، FP إنذار كاذب، FN حالة فاتتنا. P هي Precision و R هي Recall
 @125
 ألف معاملة فيها 10 احتيال. نموذج يقول "سليم" دايماً دقته 99% وما مسك ولا وحدة، يعني recall = 0.
 +استخدم F1 أو PR-AUC. وفي التدريب: class weights أو oversampling للفئة القليلة.
@@ -238,7 +238,7 @@ ROUGE-1 كلمات مفردة، ROUGE-2 أزواج، ROUGE-L أطول تسلسل
 +مقارنة نماذج لغة على نفس النص، ومتابعة الـ pretraining.
 !الأقل أحسن. تقارن بين نموذجين بشرط نفس الـ tokenizer ونفس البيانات. وما تقيس صحة المعلومات ولا الفايدة.
 =bars|Bad model=90|OK model=40|Good model=12*|#Perplexity: الأقل أحسن
-=math|perplexity = e^{cross-entropy}
+=math|\text{perplexity} = e^{\text{cross-entropy}}|~perplexity = e^{cross-entropy}|#خسارة أقل = perplexity أقل = أحسن
 @130
 GLUE تسع مهام فهم لغة (مشاعر، تشابه جمل، استنتاج)، و SuperGLUE أصعب منها. MMLU اختيارات في 57 مادة. غيرها: HumanEval للكود، GSM8K لحساب المدرسة، و TruthfulQA للصدق.
 +مقارنة أولية بين نماذج قبل ما تختبر على بياناتك.

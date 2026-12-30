@@ -7,11 +7,49 @@ const figures=(()=>{
  const rtl=t=>/[\u0600-\u06ff]/.test(t)?' dir="rtl"':'';
  const box=(raw,cls)=>{const p=part(raw);return `<span class="${cls}${p.hot?' hot':''}"${rtl(p.text)}>${esc(p.text)}</span>`};
  const titled=raw=>{const p=part(raw),i=p.text.indexOf(':');return {...p,title:i<0?p.text:p.text.slice(0,i),rest:i<0?'':p.text.slice(i+1).trim()}};
+ // Small LaTeX subset to MathML: \frac \sqrt \sum \text \under, _{} and ^{}. Browsers draw it without a library.
+ function formula(src){
+  let i=0;
+  const group=()=>{while(src[i]===' ')i++;if(src[i]!=='{')throw Error('Formula: '+src);i++;const x=row();i++;return x};
+  const raw=()=>{const end=src.indexOf('}',i),t=src.slice(i+1,end);i=end+1;return t};
+  const row=()=>{let out='';while(i<src.length&&src[i]!=='}'&&src[i]!==')'){if(src[i]===' '){i++;continue}out+=scripts()}return `<mrow>${out}</mrow>`};
+  function atom(){
+   const cmd=src.slice(i).match(/^\\([a-z]+)/);
+   if(cmd){
+    i+=cmd[0].length;
+    if(cmd[1]==='text')return `<mtext>${esc(raw())}</mtext>`;
+    if(cmd[1]==='sum')return '<mo>∑</mo>';
+    if(cmd[1]==='sqrt')return `<msqrt>${group()}</msqrt>`;
+    if(cmd[1]==='frac')return `<mfrac>${group()}${group()}</mfrac>`;
+    if(cmd[1]==='under')return `<munder>${group()}${group()}</munder>`;
+    throw Error('Formula: '+src);
+   }
+   if(src[i]==='{')return group();
+   // A bracket pair is one unit: both sides get the height of what is inside, and a power applies to the whole pair.
+   if(src[i]==='('){i++;const x=row();if(src[i]!==')')throw Error('Formula: '+src);i++;return `<mrow><mo>(</mo>${x}<mo>)</mo></mrow>`}
+   const n=src.slice(i).match(/^\d+/);
+   if(n){i+=n[0].length;return `<mn>${n[0]}</mn>`}
+   const c=src[i++];
+   return /[\p{L}∂]/u.test(c)?`<mi>${c}</mi>`:`<mo>${esc(c)}</mo>`;
+  }
+  function scripts(){
+   const base=atom(),big=base==='<mo>∑</mo>';let low='',high='';
+   while(src[i]==='_'||src[i]==='^'){const mark=src[i++];if(mark==='_')low=group();else high=group()}
+   const tag=low&&high?(big?'munderover':'msubsup'):low?(big?'munder':'msub'):high?(big?'mover':'msup'):'';
+   return tag?`<${tag}>${base}${low}${high}</${tag}>`:base;
+  }
+  const all=row();
+  if(i<src.length)throw Error('Formula: '+src);
+  return all;
+ }
  const kinds={
   flow:([steps,loop])=>`<div class="f-flow">${steps.split('>').map(s=>box(s,'f-box')).join('<i class="f-arrow" aria-hidden="true"></i>')}</div>${loop?`<div class="f-loop">${esc(loop)}</div>`:''}`,
   stack:rows=>`<div class="f-stack">${rows.map(r=>box(r,'f-box')).join('')}</div>`,
   chips:items=>`<div class="f-chips">${items.map(r=>box(r,'f-chip')).join('')}</div>`,
-  math:rows=>`<div class="f-math">${esc(rows.join('|')).replace(/\^\{(.+?)\}/g,'<sup>$1</sup>')}</div>`,
+  // Both forms are in the page; the choice on <html data-math> shows one of them.
+  math:rows=>{
+   const plain=rows.at(-1)[0]==='~'?rows.pop().slice(1).replace(/\( /g,'(').replace(/ \)/g,')'):'';
+   return `<div class="f-math">${rows.map(r=>`<math display="block">${formula(r)}</math>`).join('')}</div>${plain?`<div class="f-plain">${plain.split(/ {3,}/).map(x=>`<span>${esc(x).replace(/\^\{(.+?)\}/g,'<sup>$1</sup>')}</span>`).join('')}</div>`:''}`},
   vs:cols=>`<div class="f-vs">${cols.map(c=>{const p=titled(c);return `<div class="${p.hot?'hot':''}"${rtl(cols.join())}><b>${esc(p.title)}</b>${p.rest.split(';').filter(Boolean).map(l=>`<span>${esc(l.trim())}</span>`).join('')}</div>`}).join('')}</div>`,
   tree:([root,...kids])=>`<div class="f-tree"><span class="f-box root">${esc(root)}</span><div>${kids.map(k=>{const p=titled(k);return `<span class="f-box${p.hot?' hot':''}"${rtl(p.text)}>${esc(p.title)}${p.rest?`<small>${esc(p.rest)}</small>`:''}</span>`}).join('')}</div></div>`,
   bars:rows=>`<div class="f-bars">${rows.map(r=>{const m=r.match(/^(.*)=([\d.]+)([*-]?)$/);return `<span>${esc(m[1])}</span><i class="${m[3]==='*'?'hot':m[3]==='-'?'off':''}"><u style="width:${m[2]}%"></u></i>`}).join('')}</div>`,
@@ -74,10 +112,11 @@ const figures=(()=>{
   hacking:()=>svg(axes('RL training steps','score')+curve(t=>.15+.8*(1-Math.exp(-2.6*t)))+curve(t=>.15+1.9*t*(1-t)*1.05-.12*t,'l3')+T(335,30,'reward score','c1','end')+T(250,120,'real quality','c3','end')),
   dp:()=>svg(L('M20 150H345','axis')+curve(bell(.47,.17),'l1',20,345,150,35)+curve(bell(.53,.17),'l2',20,345,150,35)+T(95,70,'with you','c1')+T(275,70,'without you','c2')+T(182,172,'published result'))
  };
+ const mathSwitch=`<button class="math-switch" data-action="math"><span class="to-plain">${EN?'Show the simple form':'اعرض الصيغة المبسطة'}</span><span class="to-math">${EN?'Show the standard form':'اعرض الصيغة الاحترافية'}</span></button>`;
  function draw(spec){
   const parts=spec.split('|'),kind=parts.shift(),last=parts.at(-1);
   const caption=last[0]==='#'&&parts.length>1?parts.pop().slice(1):'';
-  return `<figure class="fig fig-${kind}"><div dir="ltr" lang="en">${kinds[kind](parts)}</div>${caption?`<figcaption>${esc(caption)}</figcaption>`:''}</figure>`;
+  return `<figure class="fig fig-${kind}"><div dir="ltr" lang="en">${kinds[kind](parts)}</div>${caption?`<figcaption>${esc(caption)}</figcaption>`:''}${kind==='math'?mathSwitch:''}</figure>`;
  }
  // Parse the notes once: MORE['c12'] = {how, use, trap, figs}
  const MORE={};
@@ -105,5 +144,6 @@ const figures=(()=>{
   const at=figs.findIndex(s=>!s.startsWith('math')),last=(figs[at]||'').split('|').at(-1);
   return picture(art,ART_TEXT[id]||(last[0]==='#'?last.slice(1):''))+figs.filter((s,i)=>i!==at&&!s.startsWith('flow')).map(draw).join('');
  };
- return {MORE,html};
+ const mathOf=id=>MORE[id].figs.filter(s=>s.startsWith('math')).map(draw).join('');
+ return {MORE,html,mathOf};
 })();

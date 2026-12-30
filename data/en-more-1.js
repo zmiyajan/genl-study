@@ -29,11 +29,13 @@ After each prediction we compute one number: how far from the truth. The optimiz
 +Regression (a number) uses MSE. Classification and word prediction use cross-entropy.
 !Loss measures error during training. A metric such as accuracy measures quality for people. An activation function is a third thing, inside the network.
 =#The loss tells training which way to go
+=#ŷ is the prediction, y the truth, n the number of examples. Square each gap, then take the mean
 @7
 Look at the probability the model gave to the right answer and take the negative logarithm. At 0.9 the loss is about 0.1. At 0.01 it is about 4.6. Being confident and wrong is punished hard.
 +Classification, and training an LLM to predict the next token.
 !Three linked ideas: softmax gives the probabilities, cross-entropy measures their error, and perplexity is e raised to the cross-entropy.
 =#As the probability of the right answer drops, the loss climbs fast
+=#p is the probability given to the right answer. The higher it is, the lower the loss
 @8
 There are two phases. Forward pass: the data moves forward and gives a prediction and a loss. Backward pass: we go back with the chain rule and compute the gradient for each weight, meaning how much changing it affects the error.
 +Training every neural network. There is no backpropagation during inference.
@@ -45,6 +47,7 @@ The gradient points uphill, so we go the other way and repeat until we reach the
 +If the loss jumps around or becomes NaN, lower the learning rate. If it falls very slowly, raise it a little. Many people start with a warmup, then lower it gradually.
 !The learning rate is a hyperparameter you choose. SGD computes from a small batch, not from all the data.
 =#Balanced steps reach the bottom, large steps jump from side to side
+=#η is the learning rate (step size), and the fraction is the gradient (direction)
 @10
 For each weight it keeps two things: the average of past gradients (momentum) and the average of their squares. A weight with large gradients takes a smaller step, and the other way round. The W stands for weight decay: it shrinks the weights a little each step, separately from the gradient.
 +The usual choice for training transformers and LLMs.
@@ -60,15 +63,18 @@ With 1000 examples and a batch size of 100, each epoch has 10 iterations. Three 
 +If you run out of memory, use a smaller batch or gradient accumulation.
 !More epochs are not always better, they can cause overfitting. Early stopping ends training when the validation loss starts to rise.
 =#Each box is a batch of 100 examples. Ten boxes = one epoch = 10 updates
+=#Batches in one epoch × number of epochs
 @13
 Without activation, a hundred linear layers equal one layer. ReLU: negatives become zero and positives stay. Sigmoid: squeezes any number between 0 and 1. GELU: like ReLU but smooth around zero, and small negatives do not vanish completely.
 +Hidden layers: ReLU in ordinary networks, GELU in BERT and GPT. Last layer: sigmoid for yes/no, softmax for many classes.
 !Sigmoid causes vanishing gradients because both its ends are flat. ReLU's range is 0 to infinity, not 0 to 1. And ReLU is non-linear despite its look.
+=#ReLU: negatives become 0, positives stay. Sigmoid: any number lands between 0 and 1
 @14
 It takes the raw scores (logits), raises e to each score and divides by the sum. For example 2.0, 1.0 and 0.1 become about 0.66, 0.24 and 0.10. The total is always 1.
 +The last layer in multi-class classification, inside attention, and when choosing the next token.
 !Sigmoid treats each class alone, softmax makes the classes compete. Temperature divides the logits before softmax.
 =#Scores in brackets, probabilities after softmax as bars
+=#Top: this word's score. Bottom: the total of all scores, so everything adds up to 1
 @15
 The model memorized details and noise in the training data instead of the general rule. The sign: training loss falls while validation loss rises. It happens more when the model is large and the data is small.
 +Fixes: more data, data augmentation, dropout, L1/L2, early stopping, or a smaller model.
@@ -142,6 +148,7 @@ Each token compares itself with all the tokens and gives them scores. Softmax tu
 We multiply each token by three learned matrices to get Q, K and V. We multiply Q with every K (dot product) to get scores, divide them by √dk, apply softmax, multiply by V and sum.
 +Think of a library: Q is your question, K the book title, V the book's content.
 !The score comes from Q with K, not from V. What is trained is the matrices (W_Q, W_K, W_V), not Q, K and V themselves.
+=#Compare Q with K, divide by the root of the dimension, turn into weights, then mix V
 @30
 With many dimensions the dot product grows, because it sums more numbers. Softmax on large numbers gives 1 to one item and 0 to the rest, and the gradient is almost zero. Dividing by √dk brings the numbers back to a sensible range.
 +If dk = 64 we divide by 8.
@@ -156,6 +163,7 @@ We add a vector to each token that depends on its position. The original paper u
 +Without it, "dog bites man" equals "man bites dog" for attention.
 !Embedding = meaning, positional encoding = order, attention = importance. These three appear often among the choices.
 =#Each position takes different values from the waves, which makes its fingerprint
+=#token = the word's meaning (embedding), position = its place
 @33
 Instead of adding a position number, we rotate the Q and K vectors by an angle that depends on position. Their dot product then depends on the distance between the two words. To extend the context we compress the angles (interpolation), so position 8000 looks like 4000.
 +LLaMA and many modern models. A longer context without training from zero.
@@ -171,11 +179,13 @@ Residual: output = input + what the layer computed, so the gradient has a shortc
 +Any deep network. Modern models put the norm before the layer (Pre-LN) because it is more stable.
 !LayerNorm does not depend on the batch size, BatchNorm does. Residual is also called a skip connection.
 =#The original x jumps over the layer and is added after it
+=#The original x is added to the layer's output, then normalized
 @36
 It only divides the values by the root of the mean of their squares. No mean is subtracted and there is no shift, so it does less work, and in practice the result is like LayerNorm.
 +LLaMA, Mistral and most modern open LLMs.
 !LLaMA = RMSNorm + RoPE + SwiGLU. If a question asks what replaces LayerNorm in LLaMA, it is RMSNorm.
 =vs|LayerNorm: subtracts the mean; divides by the deviation|*RMSNorm: divides by RMS only; faster
+=#Bottom: the root of the mean of squares. γ is learned by the model
 @37
 It hides 15% of the words and predicts them from both left and right (Masked Language Modeling). The special token [CLS] summarizes the sentence for classification. It gives embeddings, not new text.
 +Sentiment classification, NER, search, and embeddings for RAG.
@@ -337,6 +347,7 @@ Multiply the two vectors (dot product) and divide by their lengths. The result: 
 +Comparing texts of different lengths. A paragraph and a sentence on the same topic come out close.
 !If the vectors are normalized (length 1), the dot product equals the cosine. Euclidean measures distance and is affected by length.
 =#Small angle = close meaning
+=#Top: the dot product. Bottom: length of the first vector × length of the second
 @71
 A small chunk is precise in search but short on context. A large one has context but mixed meaning, so search gets weaker. A sensible start is 256 to 512 tokens with an overlap of 10% to 20%. Splitting at paragraphs and headings is best.
 +The first thing to adjust when RAG results are weak.

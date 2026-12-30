@@ -31,13 +31,13 @@
 +الـ regression (رقم) تستخدم MSE. الـ classification وتوقع الكلمات تستخدم cross-entropy.
 !الـ loss يقيس الخطأ وقت التدريب. الـ metric مثل accuracy يقيس الجودة للناس. والـ activation function شي ثالث داخل الشبكة.
 =flow|Input>Model>Prediction>*Loss>Update weights|↺ repeat|#الـ loss هو اللي يقول للتدريب وين يروح
-=math|MSE = mean( (prediction − truth)² )
+=math|\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (ŷ_{i} − y_{i})^{2}|~MSE = mean( (prediction − truth)² )|#ŷ توقع النموذج، y الصح، n عدد الأمثلة. الفرق تربيع، ثم المتوسط
 @7
 تشوف كم احتمال أعطى النموذج للجواب الصح، وتاخذ سالب اللوغاريتم. لو أعطاه 0.9 الـ loss تقريباً 0.1. لو أعطاه 0.01 الـ loss تقريباً 4.6. يعني الواثق الغلطان يتعاقب بقوة.
 +التصنيف، وتدريب الـ LLM على توقع الـ token الجاي.
 !ثلاثة مرتبطة: softmax يطلع الاحتمالات، cross-entropy يقيس خطأها، والـ perplexity هو e مرفوعة للـ cross-entropy.
 =plot|xent|#كل ما قل احتمال الجواب الصح، ارتفع الـ loss بسرعة
-=math|loss = −log( p(correct) )
+=math|\text{Loss} = {−\text{log}(p_{\text{correct}})}|~loss = −log( p(correct) )|#p هو الاحتمال اللي أعطاه النموذج للجواب الصح. كل ما زاد قل الخطأ
 @8
 فيه مرحلتين. الـ forward pass: البيانات تمشي للأمام ويطلع توقع و loss. الـ backward pass: نمشي للخلف بقاعدة السلسلة (chain rule) ونحسب الـ gradient لكل وزن، يعني كم تغييره يأثر على الخطأ.
 +تدريب كل الشبكات العصبية. وقت الـ inference ما فيه backpropagation.
@@ -49,7 +49,7 @@
 +لو الـ loss يتذبذب أو يطلع NaN نزّل الـ learning rate. لو ينزل ببطء شديد ارفعه شوي. كثير يبدأون بـ warmup ثم ينزلونه تدريجياً.
 !الـ learning rate هو hyperparameter تختاره أنت. الـ SGD يحسب من batch صغير مو من كل البيانات.
 =plot|bowl|#خطوات متزنة توصل القاع، وخطوات كبيرة تنط من جهة لجهة
-=math|w = w − learning_rate × gradient
+=math|w_{\text{new}} = w_{\text{old}} − η × \frac{∂L}{∂w}|~w = w − learning_rate × gradient|#η هي learning rate (حجم الخطوة)، والكسر هو gradient (الاتجاه)
 @10
 يحتفظ لكل وزن بشيئين: متوسط الـ gradients السابقة (momentum) ومتوسط مربعاتها. فالوزن اللي gradients حقه كبيرة ياخذ خطوة أصغر، والعكس. حرف W يعني weight decay: يصغّر الأوزان شوي كل خطوة، ومفصول عن الـ gradient.
 +الاختيار المعتاد لتدريب الـ transformers و LLMs.
@@ -65,19 +65,19 @@
 +لو طلع out of memory صغّر الـ batch، أو استخدم gradient accumulation.
 !epochs كثيرة مو دايماً أحسن، ممكن تسبب overfitting. نوقف بـ early stopping لما الـ validation loss يبدأ يرتفع.
 =chips|100|100|100|100|100|100|100|100|100|100|#كل مربع batch فيه 100 مثال. عشرة مربعات = epoch واحد = 10 تحديثات
-=math|iterations = (examples ÷ batch size) × epochs
+=math|\text{iterations} = \frac{\text{examples}}{\text{batch size}} × \text{epochs}|~iterations = (examples ÷ batch size) × epochs|#عدد الدفعات في الدورة × عدد الدورات
 @13
 بدون activation، مية طبقة خطية تساوي طبقة وحدة. الـ ReLU: السالب يصير صفر والموجب يبقى. الـ sigmoid: يضغط أي رقم بين 0 و1. الـ GELU: زي ReLU بس ناعم حول الصفر، والقيم السالبة الصغيرة ما تنعدم كلها.
 +الـ hidden layers: ReLU في الشبكات العادية، و GELU في BERT و GPT. آخر طبقة: sigmoid لـ yes/no، و softmax لعدة فئات.
 !الـ sigmoid يسبب vanishing gradient لأن طرفيه مسطحة. الـ ReLU مداه من 0 لما لا نهاية، مو من 0 إلى 1. والـ ReLU غير خطي رغم شكله.
 =plot|activations
-=math|ReLU(x) = max(0, x)      sigmoid(x) = 1 / (1 + e^{−x})
+=math|\text{ReLU}(x) = \text{max}(0, x)|\text{sigmoid}(x) = \frac{1}{1 + e^{−x}}|~ReLU(x) = max(0, x)      sigmoid(x) = 1 / (1 + e^{−x})|#ReLU: السالب يصير 0 والموجب يبقى. sigmoid: أي رقم يصير بين 0 و1
 @14
 ياخذ الدرجات الخام (logits)، يرفع e لكل درجة، ويقسم على المجموع. مثلاً 2.0 و 1.0 و 0.1 تصير تقريباً 0.66 و 0.24 و 0.10. المجموع دايماً 1.
 +آخر طبقة في التصنيف لعدة فئات، وداخل الـ attention، وعند اختيار الـ token الجاي.
 !الـ sigmoid لكل فئة لحالها، والـ softmax يخلي الفئات تتنافس. الـ temperature تقسم الـ logits قبل الـ softmax.
 =bars|cat (2.0)=66*|dog (1.0)=24|car (0.1)=10|#الدرجات بين القوسين، والاحتمالات بعد softmax
-=math|softmax(score) = e^{score} ÷ sum of all e^{score}
+=math|\text{softmax}(z_{i}) = \frac{e^{z_{i}}}{\sum_{j} e^{z_{j}}}|~softmax(score) = e^{score} ÷ sum of all e^{score}|#فوق: درجة الكلمة هذي. تحت: مجموع كل الدرجات، فيطلع المجموع 1
 @15
 النموذج حفظ التفاصيل والضوضاء في بيانات التدريب بدل القاعدة العامة. العلامة: training loss ينزل و validation loss يرتفع. يصير أكثر لما النموذج كبير والبيانات قليلة.
 +العلاج: بيانات أكثر، data augmentation، dropout، L1/L2، early stopping، أو نموذج أصغر.
@@ -154,7 +154,7 @@
 +فكر في مكتبة: Q سؤالك، K عنوان الكتاب، V محتوى الكتاب.
 !الدرجة تطلع من Q مع K، مو من V. واللي يتدرب هو المصفوفات (W_Q, W_K, W_V)، مو Q و K و V نفسها.
 =flow|Q · K>÷ √dk>Softmax>*× V>Output
-=math|Attention(Q,K,V) = softmax( QKᵀ / √dk ) V
+=math|\text{Attention}(Q, K, V) = \text{softmax}(\frac{Q K^{T}}{\sqrt{d_{k}}}) V|~Attention(Q,K,V) = softmax( QKᵀ / √dk ) V|#نقارن Q مع K، نقسم على جذر البعد، نحولها لأوزان، ثم نجمع V
 @30
 لما الأبعاد كثيرة، الـ dot product يكبر لأنه مجموع أرقام أكثر. الـ softmax مع أرقام كبيرة يعطي 1 لواحد و0 للباقي، والـ gradient يصير تقريباً صفر. القسمة على √dk ترجع الأرقام لمدى معقول.
 +لو dk = 64 نقسم على 8.
@@ -170,7 +170,7 @@
 +بدونه جملة "dog bites man" تساوي "man bites dog" عند الـ attention.
 !الـ embedding = معنى، positional encoding = ترتيب، attention = أهمية. هذي الثلاثة تتكرر في الخيارات.
 =plot|positional|#كل موقع ياخذ قيم مختلفة من الموجات، فتصير بصمته
-=math|input = token embedding + position encoding
+=math|\text{input} = \text{token} + \text{position}|~input = token embedding + position encoding|#token = معنى الكلمة (embedding)، position = مكانها
 @33
 بدل ما نضيف رقم الموقع، ندوّر متجه Q و K بزاوية تعتمد على الموقع. فالـ dot product بينهم يعتمد على المسافة بين الكلمتين. عشان نطوّل السياق نضغط الزوايا (interpolation)، فالموقع 8000 يبان كأنه 4000.
 +LLaMA وكثير من النماذج الحديثة. توسعة السياق بدون تدريب من الصفر.
@@ -186,13 +186,13 @@
 +أي شبكة عميقة. النماذج الحديثة تحط الـ norm قبل الطبقة (Pre-LN) لأنه أثبت.
 !الـ LayerNorm ما يعتمد على حجم الـ batch، والـ BatchNorm يعتمد عليه. الـ residual اسمه الثاني skip connection.
 =flow|x>Layer>*+ x>LayerNorm>Output|#الـ x الأصلي يتخطى الطبقة وينضاف بعدها
-=math|output = LayerNorm( x + Layer(x) )
+=math|\text{output} = \text{LayerNorm}(x + \text{Layer}(x))|~output = LayerNorm( x + Layer(x) )|#x الأصلي ينضاف لناتج الطبقة، ثم نطبّع
 @36
 يقسم القيم على جذر متوسط مربعاتها بس. ما يطرح المتوسط وما فيه shift، فعملياته أقل، والنتيجة عملياً زي LayerNorm.
 +LLaMA و Mistral وأغلب الـ LLMs المفتوحة الحديثة.
 !LLaMA = RMSNorm + RoPE + SwiGLU. لو السؤال عن بديل LayerNorm في LLaMA فهو RMSNorm.
 =vs|LayerNorm: يطرح المتوسط; يقسم على الانحراف|*RMSNorm: يقسم على RMS بس; أسرع
-=math|RMSNorm(x) = scale × x / √( mean(x²) )
+=math|\text{RMSNorm}(x) = γ × \frac{x}{\sqrt{\frac{1}{n} \sum_{i=1}^{n} x_{i}^{2}}}|~RMSNorm(x) = scale × x / √( mean(x²) )|#تحت: جذر متوسط المربعات. γ رقم يتعلمه النموذج
 @37
 يخفي 15% من الكلمات ويتوقعها من اليمين واليسار (Masked Language Modeling). الـ token الخاص [CLS] يلخص الجملة للتصنيف. تطلع منه embeddings مو نص جديد.
 +تصنيف المشاعر، NER، البحث، والـ embeddings للـ RAG.
@@ -364,7 +364,7 @@ Word2vec جدول ثابت: كل كلمة لها سطر واحد. BERT يحسب 
 +مقارنة نصوص بأطوال مختلفة. فقرة وجملة عن نفس الموضوع يطلعون قريبين.
 !لو المتجهات normalized (طولها 1) فالـ dot product يساوي cosine. الـ Euclidean يقيس المسافة ويتأثر بالطول.
 =plot|cosine|#زاوية صغيرة = معنى قريب
-=math|cos(A,B) = (A · B) / ( |A| × |B| )
+=math|\text{cos}(A, B) = \frac{A · B}{‖A‖ × ‖B‖}|~cos(A,B) = (A · B) / ( ‖A‖ × ‖B‖ )|#فوق: dot product. تحت: طول المتجه الأول × طول الثاني
 @71
 chunk صغير: دقيق في البحث بس ناقص سياق. كبير: فيه سياق بس المعنى مخلوط والبحث يضعف. بداية معقولة 256 إلى 512 token مع overlap من 10% إلى 20%. الأحسن تقسم على حدود الفقرات والعناوين.
 +أول شي تعدله لو نتائج الـ RAG ضعيفة.

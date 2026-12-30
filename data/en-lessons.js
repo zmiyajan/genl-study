@@ -75,7 +75,7 @@ transformer:`<p>This is the heart of the exam. Understand attention and you can 
 <h3>3. Self-attention by example</h3><p>Take "The cat drank the milk because it was thirsty". What does "it" refer to? Attention gives a high weight to "cat". Each word gathers information from the words that matter to it.</p><p>Every token gets three vectors:</p>${U(`<b>Query (Q)</b>: what am I looking for?
 <b>Key (K)</b>: what am I? My title.
 <b>Value (V)</b>: the information I give.`)}
-<h3>4. The equation without fear</h3><p><code>Attention(Q,K,V) = softmax(Q·Kᵀ / √dₖ) · V</code></p>${O(`<b>Q·Kᵀ</b>: how well does my question match each word's title? This gives scores.
+<h3>4. The equation without fear</h3><p data-math="c29"></p>${O(`<b>Q·Kᵀ</b>: how well does my question match each word's title? This gives scores.
 <b>÷ √dₖ</b>: make the scores smaller. If they are large, softmax gives one word 1 and the rest 0, and the gradients become almost zero.
 <b>softmax</b>: turn them into shares that add up to 1. The scores 2, 1 and 0.1 become 66%, 24% and 10%.
 <b>× V</b>: take from each word's information according to its share.`)}

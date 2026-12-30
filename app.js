@@ -48,6 +48,7 @@ $('#theme').onclick=()=>{
  showTheme();
 };
 showTheme();
+try{if(localStorage.getItem('nca-genl-math')==='simple')document.documentElement.dataset.math='simple'}catch{}
 $('#reset').onclick=()=>{
  if(!confirm(L('تمسح كل التقدم والنتائج والاختبار الجاري؟','Clear all progress, results and the exam in progress?')))return;
  state=fresh();save();location.hash='home';route();
@@ -179,7 +180,7 @@ function learn(){
  const list=ofTopic(part),details=sub==='details',l=lessons.find(x=>x.topic===part);
  const at=Math.min(state.at[part]||0,list.length),now=group(part),quick=mode()===modes.quick;
  const tabs=`<h1>${topics[part]}</h1><div class="tabs"><a href="#learn/${part}" ${details?'':'aria-current="page"'}>${L(`المفاهيم</a>`,`Concepts</a>`)}<a href="#learn/${part}/details" ${details?'aria-current="page"':''}>${L(`تفاصيل وجداول`,`Details and tables`)}</a></div>`;
- if(details)return `<article class="narrow prose">${tabs}${window.DEEP?.[part]||l?.html||empty(L('ما فيه تفاصيل لهذا الدرس.','No details for this lesson.'))}${l?`<h3>${L(`أهم النقاط`,`Key points`)}</h3>${points(l)}`:''}<div class="actions">${link(L('ارجع للمفاهيم','Back to the concepts'),'learn/'+part)}</div></article>`;
+ if(details)return `<article class="narrow prose">${tabs}${(window.DEEP?.[part]||l?.html)?.replace(/<p data-math="(c\d+)"><\/p>/g,(_,id)=>figures.mathOf(id))||empty(L('ما فيه تفاصيل لهذا الدرس.','No details for this lesson.'))}${l?`<h3>${L(`أهم النقاط`,`Key points`)}</h3>${points(l)}`:''}<div class="actions">${link(L('ارجع للمفاهيم','Back to the concepts'),'learn/'+part)}</div></article>`;
  const note=roundNote?`<p class="moved" role="status">${roundNote}</p>`:'';roundNote='';
  const toc=`<aside class="toc" aria-label="${L(`مفاهيم الدرس"`,`Concepts in this lesson"`)}>${list.map((x,i)=>button(e(x.term),'at/'+i,`${state.seen[x.id]?'done':''} ${now.includes(x)?'here':''}`)).join('')}</aside>`;
  if(!now.length){
@@ -399,6 +400,12 @@ function action(value){
  switch(type){
  case 'share':case 'copy':case 'paste':transfer.act(type);return;
  case 'print':window.print();return;
+ case 'math':{
+  const root=document.documentElement,simple=root.dataset.math!=='simple';
+  if(simple)root.dataset.math='simple';else delete root.dataset.math;
+  try{localStorage.setItem('nca-genl-math',simple?'simple':'standard')}catch{storageWarning()}
+  return;
+ }
  case 'mode':state.mode=arg;break;
  case 'skip':endRound(part,[]);render(true);return;
  case 'at':state.at[part]=i;save();if(page==='learn')render(true);else location.hash='learn/'+part;return;

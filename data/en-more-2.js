@@ -21,6 +21,7 @@ Instead of changing the large matrix W, we add small A and B beside it. Example:
 +The first choice for most customization projects. Try a rank from 8 to 32.
 !Higher rank = more capacity and more memory. The original weights are frozen. LoRA cuts training memory, not the memory of the base model itself.
 =#W stays frozen. Only the small A and B are trained, and the results are added
+=#W is frozen. A and B are small because r is much smaller than d
 @88
 The base model is stored in 4-bit (a type called NF4), and LoRA layers in 16-bit are trained on top. The original paper trained a 65B model on one GPU with 48GB.
 +You have one GPU and want to customize a large model.
@@ -120,6 +121,7 @@ TF: how many times the word appears in this document. IDF: how rare it is in the
 +Simple search, keywords, and a quick baseline for classification.
 !It does not understand meaning or order: car and automobile are unrelated to it. BM25 is an improved version.
 =#TF-IDF scores of words in an article about LoRA
+=#TF is the count here, N the number of documents, df how many contain the word
 @109
 A unigram is one word, a bigram two, a trigram three. An n-gram model computes the probability of a word from the ones before it by counting.
 +In EDA, to see repeated phrases such as "credit card". Also inside BLEU and ROUGE.
@@ -157,6 +159,7 @@ It compares your model with a simple one that always predicts the mean. 0.85 mea
 +Evaluating regression. Use it with MAE or RMSE to see the error in real units.
 !R² is not accuracy and not for classification. High on training only may be overfitting.
 =#Left: points close to the line. Right: scattered
+=#Top: your model's error. Bottom: the error of always guessing the mean ȳ
 @117
 Ask what the question is: a relation, a distribution, a comparison or a change over time? A box plot shows the median and outliers. A heatmap shows relations between many columns, or a confusion matrix.
 +Loss against epochs: line. Text lengths: histogram. Count per class: bar.
@@ -194,6 +197,7 @@ Example: 100 emails, 10 spam. The model flagged 8, and 6 of them were right. Pre
 +Recall matters more when a miss is dangerous (cancer, fraud). Precision matters more when a false alarm is annoying (spam).
 !Raise the threshold: precision usually rises and recall falls. F1 is a harmonic mean, so it drops if either one is weak.
 =#Confusion matrix for the example
+=#TP caught correctly, FP false alarm, FN missed case. P is precision and R is recall
 @125
 A thousand transactions, 10 of them fraud. A model that always says "fine" is 99% accurate and caught none, so recall = 0.
 +Use F1 or PR-AUC. In training: class weights, or oversampling for the small class.
@@ -219,6 +223,7 @@ perplexity = 10 is as if the model were choosing among 10 equal words each time.
 +Comparing language models on the same text, and following pretraining.
 !Lower is better. Compare two models only with the same tokenizer and the same data. It does not measure factual correctness or usefulness.
 =#Perplexity: lower is better
+=#Lower loss = lower perplexity = better
 @130
 GLUE has nine language understanding tasks (sentiment, sentence similarity, inference), and SuperGLUE is harder. MMLU is multiple choice in 57 subjects. Others: HumanEval for code, GSM8K for school maths, TruthfulQA for truthfulness.
 +A first comparison of models before you test on your own data.
@@ -398,6 +403,7 @@ For example we map FP32 from −1 to 1 onto whole numbers from −127 to 127 by 
 +A model that does not fit on the GPU, or running on a phone.
 !It can cover both weights and activations, not only weights. The accuracy loss is usually small. No weights are removed, that is pruning.
 =#The same wave: smooth in FP32, in steps in INT8
+=#Divide by the scale and round to the nearest whole number
 @170
 7 billion × 2 bytes = 14GB for the weights in FP16. Add the KV cache and some reserve, about 20% or more. Full training needs several times that because of gradients and the optimizer.
 +Knowing whether a model fits on a GPU before you buy it.
@@ -445,6 +451,7 @@ TTFT = waiting in the queue + reading the whole prompt (prefill). After that eac
 +A chatbot with streaming: if the first word appears quickly, the user feels it is fast.
 !TTFT is for the start, ITL or TPOT is between tokens, and throughput is for the whole server. Three different things.
 =#TTFT runs from sending to the first token
+=#T is the total time, TTFT the time to the first token, n the number of tokens, t the time per token
 @180
 Three steps: SFT on good answers, then people compare answers and we train a reward model, then RL improves the model to score higher. The criteria: helpful, honest, harmless.
 +Turning a model that continues text into a polite, useful assistant.

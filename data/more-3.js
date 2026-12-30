@@ -142,7 +142,7 @@ ONNX يحفظ شكل الشبكة وأوزانها بصيغة يفهمها ال�
 +نموذج ما يدخل في الـ GPU، أو تشغيل على جوال.
 !ممكن تشمل الـ weights والـ activations، مو الأوزان بس. نقص الدقة غالباً بسيط. ما تحذف أوزان، هذا pruning.
 =plot|quant|#نفس الموجة: ناعمة بـ FP32، ودرجات بـ INT8
-=math|INT8 value = round( FP32 value ÷ scale )
+=math|x_{\text{INT8}} = \text{round}(\frac{x_{\text{FP32}}}{\text{scale}})|~INT8 value = round( FP32 value ÷ scale )|#نقسم على scale ونقرّب لأقرب رقم صحيح
 @170
 7 مليار × 2 bytes = 14GB للأوزان بـ FP16. زد عليها KV cache وشوية احتياط، تقريباً 20% أو أكثر. التدريب الكامل يحتاج أضعاف بسبب الـ gradients والـ optimizer.
 +تعرف إذا النموذج يدخل في GPU قبل ما تشتريه.
@@ -193,7 +193,7 @@ TTFT = وقت الانتظار في الطابور + قراءة الـ prompt ك
 +chatbot مع streaming: لو أول كلمة طلعت بسرعة، المستخدم يحس إنه سريع.
 !TTFT للبداية، ITL أو TPOT بين الـ tokens، و throughput للسيرفر كله. ثلاثة أشياء مختلفة.
 =flow|Send>Queue>Prefill>*First token>token>token|#TTFT من الإرسال لأول token
-=math|total time ≈ TTFT + (tokens × time per token)
+=math|T ≈ \text{TTFT} + n × t|~total time ≈ TTFT + (tokens × time per token)|#T الوقت الكامل، TTFT وقت أول token، n عدد الـ tokens، t وقت كل token
 @180
 ثلاث خطوات: SFT على أجوبة جيدة، ثم ناس تقارن أجوبة وندرب reward model، ثم RL يحسّن النموذج عشان ياخذ درجات أعلى. المعايير: helpful, honest, harmless.
 +تحويل نموذج يكمل نص إلى مساعد مهذب ومفيد.

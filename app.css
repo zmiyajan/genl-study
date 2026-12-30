@@ -98,6 +98,8 @@ button:disabled{opacity:.45;cursor:default}
 .move .primary{flex:1;max-width:340px;min-height:54px;font-size:18px}
 .toc{position:sticky;top:86px;max-height:calc(100vh - 110px);overflow:auto;border-inline-start:1px solid var(--line);padding-inline-start:18px}
 .toc button{display:flex;gap:8px;width:100%;justify-content:space-between;text-align:left;direction:ltr;border:0;min-height:0;padding:5px 8px;font-size:14.5px;line-height:1.45;color:var(--soft);border-radius:6px}
+/* wide windows: move the list out to the left edge of the window */
+@media(min-width:1140px){.toc{justify-self:end;width:270px;margin-left:calc((1080px - 100vw)/2 + 24px)}}
 .toc .done{color:var(--ink)}
 .toc .done::after{content:"✓";color:var(--good)}
 .toc .here{background:var(--sky);color:var(--blue-dark);font-weight:600}

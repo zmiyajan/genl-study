@@ -17,7 +17,7 @@
 !لو السؤال فيه classify أو predict a label فهو discriminative. لو فيه create أو generate new فهو generative.
 =vs|Discriminative: صورة تدخل; يطلع اسم الفئة; يتعلم الحد بين الفئات|*Generative: طلب يدخل; تطلع صورة جديدة; يتعلم شكل البيانات
 @4
-يتدرب مرة وحدة على بيانات ضخمة بدون labels (self-supervised). بعدها تكيفه لمهمتك بـ prompt أو RAG أو fine-tuning بدل ما تبدأ من الصفر. التدريب الأول مكلف جداً، والتكييف أرخص بكثير.
+يتدرب مرة وحدة على بيانات ضخمة بدون labels (self-supervised). بعدها تكيفه لمهمتك بـ prompt أو RAG أو fine-tuning بدل ما تبدأ من الصفر. الـ training الأول مكلف جداً، والتكييف أرخص بكثير.
 +تبغى chatbot قانوني؟ خذ foundation model جاهز وخصصه، ما تحتاج تدرب واحد جديد.
 !المهم في التعريف: بيانات ضخمة + ينفع لمهام كثيرة. مو شرط يكون الأفضل في benchmark، ولا شرط يكون نص بس.
 =tree|Foundation model|Chatbot: SFT|Legal Q&A: RAG|Summaries: prompt|Code: LoRA
@@ -29,18 +29,18 @@
 @6
 بعد كل توقع نحسب رقم واحد: كم أنا بعيد عن الصح. الـ optimizer يستخدم هذا الرقم عشان يعدل الأوزان. الـ MSE مثلاً: تطرح التوقع من الحقيقي، تربّع الفرق، وتاخذ المتوسط. التربيع يخلي الخطأ الكبير يوجع أكثر.
 +الـ regression (رقم) تستخدم MSE. الـ classification وتوقع الكلمات تستخدم cross-entropy.
-!الـ loss يقيس الخطأ وقت التدريب. الـ metric مثل accuracy يقيس الجودة للناس. والـ activation function شي ثالث داخل الشبكة.
-=flow|Input>Model>Prediction>*Loss>Update weights|↺ repeat|#الـ loss هو اللي يقول للتدريب وين يروح
+!الـ loss يقيس الخطأ وقت الـ training. الـ metric مثل accuracy يقيس الجودة للناس. والـ activation function شي ثالث داخل الشبكة.
+=flow|Input>Model>Prediction>*Loss>Update weights|↺ repeat|#الـ loss هو اللي يقول للـ training وين يروح
 =math|\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (ŷ_{i} − y_{i})^{2}|~MSE = mean( (prediction − truth)² )|#ŷ توقع النموذج، y الصح، n عدد الأمثلة. الفرق تربيع، ثم المتوسط
 @7
 تشوف كم احتمال أعطى النموذج للجواب الصح، وتاخذ سالب اللوغاريتم. لو أعطاه 0.9 الـ loss تقريباً 0.1. لو أعطاه 0.01 الـ loss تقريباً 4.6. يعني الواثق الغلطان يتعاقب بقوة.
-+التصنيف، وتدريب الـ LLM على توقع الـ token الجاي.
++التصنيف، و training الـ LLM على توقع الـ token الجاي.
 !ثلاثة مرتبطة: softmax يطلع الاحتمالات، cross-entropy يقيس خطأها، والـ perplexity هو e مرفوعة للـ cross-entropy.
 =plot|xent|#كل ما قل احتمال الجواب الصح، ارتفع الـ loss بسرعة
 =math|\text{Loss} = {−\text{log}(p_{\text{correct}})}|~loss = −log( p(correct) )|#p هو الاحتمال اللي أعطاه النموذج للجواب الصح. كل ما زاد قل الخطأ
 @8
 فيه مرحلتين. الـ forward pass: البيانات تمشي للأمام ويطلع توقع و loss. الـ backward pass: نمشي للخلف بقاعدة السلسلة (chain rule) ونحسب الـ gradient لكل وزن، يعني كم تغييره يأثر على الخطأ.
-+تدريب كل الشبكات العصبية. وقت الـ inference ما فيه backpropagation.
++training كل الشبكات العصبية. وقت الـ inference ما فيه backpropagation.
 !الـ backpropagation يحسب الـ gradients بس. اللي يغير الأوزان هو الـ optimizer (gradient descent أو AdamW).
 =flow|Input>Layer 1>Layer 2>Loss|#Forward: من اليسار لليمين
 =flow|*Loss>Gradient 2>Gradient 1>Update|#Backward: نرجع من الخطأ لأول طبقة
@@ -52,11 +52,11 @@
 =math|w_{\text{new}} = w_{\text{old}} − η × \frac{∂L}{∂w}|~w = w − learning_rate × gradient|#η هي learning rate (حجم الخطوة)، والكسر هو gradient (الاتجاه)
 @10
 يحتفظ لكل وزن بشيئين: متوسط الـ gradients السابقة (momentum) ومتوسط مربعاتها. فالوزن اللي gradients حقه كبيرة ياخذ خطوة أصغر، والعكس. حرف W يعني weight decay: يصغّر الأوزان شوي كل خطوة، ومفصول عن الـ gradient.
-+الاختيار المعتاد لتدريب الـ transformers و LLMs.
++الاختيار المعتاد لـ training الـ transformers و LLMs.
 !الـ SGD له learning rate واحد لكل الأوزان. الـ Adam يخلط الـ weight decay مع الـ gradient، والـ AdamW يفصلهم وهذا أحسن للتعميم.
 =vs|SGD: خطوة وحدة لكل الأوزان; بسيط|Adam: خطوة خاصة لكل وزن; momentum|*AdamW: مثل Adam; weight decay مفصول
 @11
-الـ hyperparameters تختارها قبل التدريب وتجرب أكثر من قيمة على الـ validation set. الـ parameters يتعلمها النموذج لحاله. طرق البحث: grid search يجرب كل التركيبات، random search يجرب عشوائي، و Bayesian يتعلم من التجارب السابقة.
+الـ hyperparameters تختارها قبل الـ training وتجرب أكثر من قيمة على الـ validation set. الـ parameters يتعلمها النموذج لحاله. طرق البحث: grid search يجرب كل التركيبات، random search يجرب عشوائي، و Bayesian يتعلم من التجارب السابقة.
 +أمثلة: learning rate، batch size، عدد الـ epochs، dropout، الـ rank في LoRA.
 !لا تختار الـ hyperparameters على الـ test set، لأن النتيجة تصير متفائلة. ولما يقولون 7B فهذا عدد الـ parameters.
 =vs|*Hyperparameters: أنت تختارها; learning rate; batch size; layers|Parameters: النموذج يتعلمها; weights; biases
@@ -79,19 +79,19 @@
 =bars|cat (2.0)=66*|dog (1.0)=24|car (0.1)=10|#الدرجات بين القوسين، والاحتمالات بعد softmax
 =math|\text{softmax}(z_{i}) = \frac{e^{z_{i}}}{\sum_{j} e^{z_{j}}}|~softmax(score) = e^{score} ÷ sum of all e^{score}|#فوق: درجة الكلمة هذي. تحت: مجموع كل الدرجات، فيطلع المجموع 1
 @15
-النموذج حفظ التفاصيل والضوضاء في بيانات التدريب بدل القاعدة العامة. العلامة: training loss ينزل و validation loss يرتفع. يصير أكثر لما النموذج كبير والبيانات قليلة.
+النموذج حفظ التفاصيل والضوضاء في بيانات الـ training بدل القاعدة العامة. العلامة: training loss ينزل و validation loss يرتفع. يصير أكثر لما النموذج كبير والبيانات قليلة.
 +العلاج: بيانات أكثر، data augmentation، dropout، L1/L2، early stopping، أو نموذج أصغر.
 !زيادة الـ epochs أو تكبير النموذج يزيد المشكلة. اسمه الثاني high variance.
 =plot|fit|#نفس النقاط: خط بسيط زيادة، منحنى مناسب، ومنحنى حافظ كل نقطة
 @16
-النموذج ما لقط النمط أصلاً، فالـ loss عالي في التدريب والـ validation مع بعض. السبب: نموذج بسيط، تدريب قصير، features ضعيفة، أو regularization قوي زيادة.
-+العلاج: نموذج أكبر، تدريب أطول، features أحسن، أو تخفيف الـ regularization.
+النموذج ما لقط النمط أصلاً، فالـ loss عالي في الـ training والـ validation مع بعض. السبب: نموذج بسيط، training قصير، features ضعيفة، أو regularization قوي زيادة.
++العلاج: نموذج أكبر، training أطول، features أحسن، أو تخفيف الـ regularization.
 !بيانات أكثر ما تحل الـ underfitting غالباً. اسمه الثاني high bias، وهذا غير bias الأخلاقي.
 =vs|*Underfitting: Train سيئ; Validation سيئ; high bias|Good fit: Train جيد; Validation جيد|Overfitting: Train ممتاز; Validation سيئ; high variance
 @17
-الـ dropout يطفي نسبة عشوائية من العصبونات في كل خطوة تدريب، فما يعتمد النموذج على عصبون واحد. الـ L1 يضيف مجموع القيم المطلقة للأوزان على الـ loss. الـ L2 يضيف مجموع مربعاتها.
+الـ dropout يطفي نسبة عشوائية من العصبونات في كل خطوة training، فما يعتمد النموذج على عصبون واحد. الـ L1 يضيف مجموع القيم المطلقة للأوزان على الـ loss. الـ L2 يضيف مجموع مربعاتها.
 +الـ L1 لما تبغى features أقل، لأنه يوصّل أوزان للصفر. الـ L2 هو المعتاد، يصغّر الأوزان بدون ما يصفرها.
-!الـ dropout يشتغل وقت التدريب بس، ويتقفل وقت الـ inference.
+!الـ dropout يشتغل وقت الـ training بس، ويتقفل وقت الـ inference.
 =net|3,5,5,2|drop|#العصبونات الباهتة مطفية في هذي الخطوة، والخطوة الجاية تطفي غيرها
 =vs|L1 (Lasso): بعض الأوزان = 0; يختار features|L2 (Ridge): كل الأوزان أصغر; ما توصل صفر
 @18
@@ -100,22 +100,22 @@
 !العكس اسمه exploding gradients: الأرقام تكبر وتطلع NaN، وعلاجه gradient clipping.
 =bars|Layer 4 (near loss)=100*|Layer 3=45|Layer 2=18|Layer 1=5|#حجم الـ gradient يصغر كل ما رجعنا لأول الشبكة
 @19
-لكل feature نحسب المتوسط والانحراف من الـ batch، نطرح ونقسم، فتصير القيم حول الصفر. بعدها فيه رقمين يتعلمهم النموذج (scale و shift). وقت الـ inference نستخدم متوسطات محفوظة من التدريب.
+لكل feature نحسب المتوسط والانحراف من الـ batch، نطرح ونقسم، فتصير القيم حول الصفر. بعدها فيه رقمين يتعلمهم النموذج (scale و shift). وقت الـ inference نستخدم متوسطات محفوظة من الـ training.
 +شبكات الصور (CNN) مع batch كبير.
 !الـ transformers تستخدم LayerNorm مو BatchNorm، لأن أطوال الجمل مختلفة والـ batch ممكن يكون صغير. الـ BatchNorm يحسب عبر الأمثلة، والـ LayerNorm داخل المثال الواحد.
 =grid|,f1,f2,f3|ex1:*,2,1|ex2:*,3,1|ex3:*,1,2|#BatchNorm يحسب العمود: نفس الـ feature عبر كل الأمثلة
 @20
 الطبقات الأولى تعلمت أشياء عامة تنفع لأي مهمة. تجمدها، تغير آخر طبقة لمهمتك، وتدربها على بياناتك القليلة. ممكن بعدها تفك تجميد كم طبقة بـ learning rate صغير.
-+عندك 500 صورة أشعة بس؟ خذ نموذج متدرب على ملايين الصور وكمّل عليه.
++عندك 500 صورة أشعة بس؟ خذ نموذج trained على ملايين الصور وكمّل عليه.
 !الـ transfer learning هو الفكرة العامة، والـ fine-tuning طريقة تطبيقها. لو السؤال فيه limited labeled data فالجواب غالباً transfer learning.
 =stack|*New output layer (train)|Later layers (maybe train)|Early layers (frozen)|#نستفيد من اللي تعلمه من قبل
 @21
 الـ generator ياخذ أرقام عشوائية ويطلع صورة. الـ discriminator يشوف صور حقيقية ومزيفة ويحكم. كل واحد يتحسن بسبب الثاني. لما الـ discriminator ما يقدر يفرق (50%)، وصلنا.
 +صور وجوه، تحسين دقة الصور، وتوليد بيانات صناعية.
-!مشكلته المشهورة mode collapse: يكرر نفس الصورة تقريباً. تدريبه أصعب من الـ diffusion، بس توليده أسرع لأنه خطوة وحدة.
+!مشكلته المشهورة mode collapse: يكرر نفس الصورة تقريباً. الـ training حقه أصعب من الـ diffusion، بس توليده أسرع لأنه خطوة وحدة.
 =flow|Noise>*Generator>Fake image>*Discriminator>Real or fake?|↺ feedback to both
 @22
-في التدريب: نضيف noise على صورة بمقدار معروف، ونعلم النموذج يتوقع الـ noise اللي انضاف. في التوليد: نبدأ من noise كامل ونشيل شوي شوي لين تطلع صورة. النص يوجه كل خطوة (conditioning).
+في الـ training: نضيف noise على صورة بمقدار معروف، ونعلم النموذج يتوقع الـ noise اللي انضاف. في التوليد: نبدأ من noise كامل ونشيل شوي شوي لين تطلع صورة. النص يوجه كل خطوة (conditioning).
 +توليد صور من نص مثل Stable Diffusion.
 !الـ forward يضيف noise وما فيه تعلم. الـ reverse هو اللي يتعلمه النموذج ويولد. أبطأ من GAN لأنه خطوات كثيرة.
 =plot|diffusion|#Forward لليمين يضيف noise، و Reverse لليسار يشيله ويولد
@@ -126,17 +126,17 @@
 =plot|scaling|#كل زيادة تعطي تحسن أقل، وفيه أرضية ما ننزل تحتها
 @24
 الـ CPU فيه أنوية قليلة وقوية للمهام المتتالية. الـ GPU فيه آلاف الأنوية البسيطة تشتغل مع بعض. ضرب المصفوفات عبارة عن آلاف عمليات ضرب وجمع مستقلة، فيناسبه بالضبط. والـ Tensor Cores مخصصة لهذا.
-+تدريب و inference للشبكات، وتحليل البيانات بـ RAPIDS.
++training و inference للشبكات، وتحليل البيانات بـ RAPIDS.
 !الـ GPU مو أسرع في كل شي: كود متسلسل فيه if كثيرة أحسن على CPU. وغالباً العائق هو ذاكرة الـ GPU أو نقل البيانات، مو الحساب.
 =vs|CPU: أنوية قليلة قوية; مهام متتالية; منطق معقد|*GPU: آلاف أنوية بسيطة; نفس العملية مع بعض; matrix multiply
 @25
-التدريب: forward + backward + تحديث أوزان، يتكرر أيام. الـ inference: forward بس والأوزان ثابتة، بس يتكرر مع كل مستخدم. لذلك التدريب يهمه الـ throughput، والـ inference يهمه الـ latency والتكلفة.
-+التدريب: NeMo و Megatron-LM. الـ inference: TensorRT و Triton و NIM.
+الـ training: forward + backward + تحديث أوزان، يتكرر أيام. الـ inference: forward بس والأوزان ثابتة، بس يتكرر مع كل مستخدم. لذلك الـ training يهمه الـ throughput، والـ inference يهمه الـ latency والتكلفة.
++الـ training: NeMo و Megatron-LM. الـ inference: TensorRT و Triton و NIM.
 !أي سؤال عن deploy أو serve أو production فهو inference. المحادثة مع ChatGPT ما تغير أوزانه.
 =vs|Training: forward + backward; الأوزان تتغير; ذاكرة كثيرة|*Inference: forward بس; الأوزان ثابتة; سرعة الرد مهمة
 @26
-تعريف المشكلة، جمع البيانات، تنظيفها، تقسيمها (train / validation / test)، التدريب، التقييم، النشر، ثم المراقبة. والمراقبة ممكن ترجعك لأول خطوة لو البيانات تغيرت.
-+أي مشروع ML. أغلب الوقت يروح على البيانات مو التدريب.
+تعريف المشكلة، جمع البيانات، تنظيفها، تقسيمها (train / validation / test)، الـ training، التقييم، النشر، ثم المراقبة. والمراقبة ممكن ترجعك لأول خطوة لو البيانات تغيرت.
++أي مشروع ML. أغلب الوقت يروح على البيانات مو الـ training.
 !التقسيم لازم يكون قبل أي حساب على البيانات (مثل المتوسط) عشان ما يصير data leakage.
 =flow|Collect>Preprocess>Train>*Evaluate>Deploy>Monitor|↺ retrain when data changes
 @27
@@ -173,7 +173,7 @@
 =math|\text{input} = \text{token} + \text{position}|~input = token embedding + position encoding|#token = معنى الكلمة (embedding)، position = مكانها
 @33
 بدل ما نضيف رقم الموقع، ندوّر متجه Q و K بزاوية تعتمد على الموقع. فالـ dot product بينهم يعتمد على المسافة بين الكلمتين. عشان نطوّل السياق نضغط الزوايا (interpolation)، فالموقع 8000 يبان كأنه 4000.
-+LLaMA وكثير من النماذج الحديثة. توسعة السياق بدون تدريب من الصفر.
++LLaMA وكثير من النماذج الحديثة. توسعة السياق بدون training من الصفر.
 !الـ RoPE يدور Q و K بس، مو V. والتوسعة غالباً تحتاج شوية fine-tuning عشان ما تنقص الجودة.
 =plot|rope|#كل موقع بعده يدور زيادة، والفرق بين الزوايا = المسافة
 @34
@@ -199,7 +199,7 @@
 !BERT ما يولد نص طويل. لو السؤال classification أو understanding فهو encoder. لو generation فهو decoder.
 =chips|The|cat|*[MASK]|on|the|mat|#يشوف قبل وبعد عشان يتوقع المخفي: sat
 @38
-يتوقع token، يضيفه للنص، ويعيد (loop). تدريبه بسيط: النص نفسه هو الجواب، كل كلمة هدفها الكلمة اللي بعدها. والـ causal mask يمنعه يغش ويشوف المستقبل.
+يتوقع token، يضيفه للنص، ويعيد (loop). الـ training حقه بسيط: النص نفسه هو الجواب، كل كلمة هدفها الكلمة اللي بعدها. والـ causal mask يمنعه يغش ويشوف المستقبل.
 +المحادثة، كتابة كود، تلخيص، وأي توليد. GPT و LLaMA و Nemotron.
 !كلمة autoregressive = يعتمد على مخرجاته السابقة. ما يشوف الكلمات اللي بعد.
 =flow|The cat>Model>*sat|↺ add "sat", predict again
@@ -210,7 +210,7 @@
 =flow|English text>Encoder>*Cross-attention>Decoder>French text
 @40
 قبل الـ softmax نحط سالب ما لا نهاية في خانات المستقبل، فيصير وزنها صفر. كذا نقدر ندرب على كل الكلمات مع بعض بدون غش.
-+كل decoder وقت التدريب والتوليد.
++كل decoder وقت الـ training والتوليد.
 !غير الـ masking في BERT: هناك نخفي كلمات عشان يتوقعها. هنا نخفي المستقبل بس. و padding mask شي ثالث يخفي الفراغات.
 =grid|,The,cat,sat,down|The:6,x,x,x|cat:4,6,x,x|sat:3,5,6,x|down:2,3,5,6|#كل صف يشوف نفسه واللي قبله بس، و × مخفي
 @41
@@ -235,7 +235,7 @@
 =grid|,1,2,3,4,5|1:6,x,x,x,x|2:6,6,x,x,x|3:6,6,6,x,x|4:x,6,6,6,x|5:x,x,6,6,6|#نافذة حجمها 3: كل token يشوف نفسه واثنين قبله
 @45
 المشكلة كانت حركة البيانات بين ذاكرة الـ GPU الكبيرة البطيئة (HBM) والصغيرة السريعة (SRAM). يقسم الحساب قطع تدخل في السريعة، وما يكتب المصفوفة الكبيرة كاملة.
-+التدريب والـ inference للنصوص الطويلة، وموجود داخل PyTorch.
++الـ training والـ inference للنصوص الطويلة، وموجود داخل PyTorch.
 !النتيجة exact مو approximate. كلمات السؤال المفتاحية: IO-aware، memory-efficient.
 =vs|Standard: يكتب مصفوفة n×n في HBM; نقل كثير|*FlashAttention: قطع صغيرة في SRAM; نفس الناتج; أسرع
 @46
@@ -259,7 +259,7 @@
 !الـ system message مو حماية كاملة: ممكن ينكسر بـ jailbreak. للحماية الجدية استخدم guardrails.
 =stack|*system: You are a polite support agent|user: Where is my order?|assistant: I can help with that…
 @50
-يعتمد على اللي تعلمه وقت التدريب، خصوصاً الـ instruction tuning. تكتب المهمة بوضوح وبس.
+يعتمد على اللي تعلمه وقت الـ training، خصوصاً الـ instruction tuning. تكتب المهمة بوضوح وبس.
 +مهام معروفة: ترجمة، تلخيص، تصنيف مشاعر بسيط.
 !الشرح الطويل مو مثال. الرقم (zero / one / few) يعد الأمثلة المحلولة بس. "Translate to French: cheese =>" هي zero-shot.
 =chips|Classify the review:|"Great phone!"|*=> ?|#تعليمات بدون أي مثال محلول
@@ -271,13 +271,13 @@
 @52
 من 2 إلى 5 أمثلة غالباً تكفي. نوعها: كل فئة لها مثال، والترتيب مخلوط. النموذج يقلد الشكل والتوزيع، حتى الأخطاء.
 +تصنيف بفئات خاصة بشركتك، أو أسلوب كتابة معين.
-!كل الأمثلة positive؟ النموذج بيميل لـ positive. وأمثلة أكثر = tokens أكثر وتكلفة أعلى. وما فيه أي تدريب هنا.
+!كل الأمثلة positive؟ النموذج بيميل لـ positive. وأمثلة أكثر = tokens أكثر وتكلفة أعلى. وما فيه أي training هنا.
 =chips|"Great!" => positive|"Broken" => negative|"Okay" => neutral|*"Love it" => ?
 @53
 النموذج يستنتج القاعدة من الأمثلة داخل الـ context window ويكملها. القدرة هذي طلعت لما كبرت النماذج (GPT-3). لما تنتهي المحادثة ينتهي "التعلم".
 +تجربة سريعة قبل ما تقرر تسوي fine-tuning.
 !الفرق عن fine-tuning: هناك الأوزان تتغير وتثبت. هنا مؤقت وداخل الـ prompt. الـ few-shot هو التطبيق، والـ in-context learning هو القدرة.
-=vs|*In-context learning: أمثلة في الـ prompt; الأوزان ثابتة; مؤقت|Fine-tuning: أمثلة في التدريب; الأوزان تتغير; دايم
+=vs|*In-context learning: أمثلة في الـ prompt; الأوزان ثابتة; مؤقت|Fine-tuning: أمثلة في الـ training; الأوزان تتغير; دايم
 @54
 كل خطوة مكتوبة تصير جزء من السياق، فالخطوة الجاية تبني عليها بدل ما يقفز للجواب. طريقتين: zero-shot CoT تضيف "Let's think step by step"، أو few-shot CoT تعطي أمثلة محلولة بخطواتها.
 +حساب، منطق، ومسائل متعددة الخطوات.
@@ -347,8 +347,8 @@
 @67
 الـ RAG يعطي النموذج كتاب مفتوح وقت السؤال. الـ fine-tuning يخليه يذاكر ويغير طبعه. تقدر تجمعهم: fine-tune للأسلوب و RAG للمعلومات.
 +أسعار تتغير كل يوم: RAG. يكتب بأسلوب شركتك دايماً: fine-tuning.
-!الـ fine-tuning طريقة ضعيفة لإضافة حقائق جديدة، وتحديثها يحتاج تدريب من جديد. هذا السؤال يتكرر كثير.
-=vs|*RAG: معلومات تتغير; مصادر; بدون تدريب|Fine-tuning: أسلوب وشكل; مهارة; يحتاج بيانات وتدريب
+!الـ fine-tuning طريقة ضعيفة لإضافة حقائق جديدة، وتحديثها يحتاج training من جديد. هذا السؤال يتكرر كثير.
+=vs|*RAG: معلومات تتغير; مصادر; بدون training|Fine-tuning: أسلوب وشكل; مهارة; يحتاج بيانات و training
 @68
 النموذج يحول النص لمتجه طوله ثابت، مثلاً 768 رقم. كل ما قرب المعنى قربت المتجهات. المثال المشهور: king − man + woman ≈ queen.
 +البحث، RAG، التوصيات، كشف التكرار، والتجميع.

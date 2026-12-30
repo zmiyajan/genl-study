@@ -1,13 +1,13 @@
 (window.MORE_TEXT=window.MORE_TEXT||[]).push(String.raw`
 @142
-إطار من NVIDIA يغطي دورة حياة النموذج: تجهيز بيانات (Curator)، تدريب، تخصيص (SFT, LoRA, p-tuning)، و alignment (RLHF, DPO). يدعم LLM و multimodal والصوت (ASR و TTS)، وفيه نماذج جاهزة تكمل عليها.
+إطار من NVIDIA يغطي دورة حياة النموذج: تجهيز بيانات (Curator)، training، تخصيص (SFT, LoRA, p-tuning)، و alignment (RLHF, DPO). يدعم LLM و multimodal والصوت (ASR و TTS)، وفيه نماذج جاهزة تكمل عليها.
 +عندك GPUs وتبغى تبني أو تخصص نموذج بنفسك.
 !NeMo = بناء وتخصيص. Triton = تشغيل. TensorRT = تسريع. Curator و Guardrails أجزاء من عائلة NeMo. و LoRA طريقة، مو إطار.
 =flow|Curator: data>*NeMo: train>*NeMo: customize + align>TensorRT-LLM>Triton / NIM
 @143
 يشتغل على كميات ضخمة: تنزيل، تنظيف، كشف اللغة، فلترة الجودة، حذف المكرر (exact و fuzzy و semantic)، وإخفاء البيانات الشخصية. يستخدم RAPIDS على الـ GPU.
 +تجهيز بيانات pretraining أو fine-tuning من نصوص ويب.
-!Curator قبل التدريب، و Guardrails وقت المحادثة. لو السؤال فيه filter / deduplicate training data فهو Curator.
+!Curator قبل الـ training، و Guardrails وقت المحادثة. لو السؤال فيه filter / deduplicate training data فهو Curator.
 =flow|100 TB web text>Language ID>Quality filter>Dedup>*Clean dataset
 @144
 مكتبة مفتوحة المصدر تحطها بين المستخدم والـ LLM. تكتب القواعد في ملفات إعداد و Colang: وش المسموح، وكيف يرد لو أحد طلع عن الموضوع.
@@ -68,8 +68,8 @@ AI Enterprise اشتراك للشركات: دعم رسمي، تحديثات أم
 =tree|NVIDIA AI Enterprise|NeMo: build|NIM: deploy|Triton: serve|RAPIDS: data
 @155
 يقسم النموذج الضخم على مئات أو آلاف GPUs. ابتكر tensor parallelism فعال: كل مصفوفة تنقسم على الـ GPUs ويتبادلون النتائج.
-+تدريب نموذج بمليارات الـ parameters من الصفر.
-!Megatron للتدريب الضخم، و NeMo يستخدمه تحت. مو للـ inference ولا لنموذج صغير. DeepSpeed من Microsoft هو الشبيه.
++training نموذج بمليارات الـ parameters من الصفر.
+!Megatron للـ training الضخم، و NeMo يستخدمه تحت. مو للـ inference ولا لنموذج صغير. DeepSpeed من Microsoft هو الشبيه.
 =grid|,Layers 1-12,Layers 13-24|Tensor half A:*GPU 1,*GPU 3|Tensor half B:*GPU 2,*GPU 4|#الأعمدة pipeline، والأسطر tensor parallelism
 @156
 CUDA تخلي البرامج تكتب كود يشتغل على آلاف الأنوية. cuDNN فوقها: convolution و attention وغيرها مكتوبة بأقصى سرعة. PyTorch يناديها عنك.
@@ -77,14 +77,14 @@ CUDA تخلي البرامج تكتب كود يشتغل على آلاف الأن
 !CUDA منصة عامة لأي حساب. cuDNN للشبكات العصبية بس. cuDF و cuML للبيانات. حرف cu = CUDA.
 =stack|Your code (PyTorch)|cuDNN|*CUDA|Driver|GPU
 @157
-نفس أسلوب pandas و scikit-learn بس على الـ GPU. البيانات تبقى في ذاكرة الـ GPU من التحميل للتدريب بدون نسخ رايح جاي. مبني على Apache Arrow.
+نفس أسلوب pandas و scikit-learn بس على الـ GPU. البيانات تبقى في ذاكرة الـ GPU من التحميل للـ training بدون نسخ رايح جاي. مبني على Apache Arrow.
 +جداول بملايين الأسطر و pandas صار بطيء.
-!لو البيانات صغيرة ما تحس بفرق. ما ياخذ عينة، يعالج كل البيانات. للبيانات والـ ML التقليدي، مو لتدريب LLM.
+!لو البيانات صغيرة ما تحس بفرق. ما ياخذ عينة، يعالج كل البيانات. للبيانات والـ ML التقليدي، مو لـ training LLM.
 =tree|RAPIDS|cuDF: pandas|cuML: scikit-learn|cuGraph: NetworkX|Dask: many GPUs
 @158
 اقرأ CSV أو Parquet، فلتر، groupby، join، وكلها على GPU. فيه وضع cudf.pandas يسرّع كود pandas بدون ما تغيره.
-+تنظيف وتجهيز بيانات (ETL) قبل التدريب.
-!data preparation / dataframe على GPU = cuDF. تدريب ML = cuML. علاقات وشبكات = cuGraph.
++تنظيف وتجهيز بيانات (ETL) قبل الـ training.
+!data preparation / dataframe على GPU = cuDF. training ML = cuML. علاقات وشبكات = cuGraph.
 =vs|pandas: import pandas as pd; CPU|*cuDF: import cudf; نفس الأوامر; GPU
 @159
 نفس دوال scikit-learn: fit و predict. فيه K-means و PCA و UMAP و Random Forest و regression. يفيد خصوصاً لما الأسطر كثيرة.
@@ -102,18 +102,18 @@ cuGraph: PageRank، أقصر طريق، واكتشاف المجتمعات. Dask 
 !dynamic batching يجمع قبل التنفيذ. in-flight يغير الـ batch وقت التنفيذ. اسمه الثاني continuous batching.
 =grid|,t1,t2,t3,t4,t5|slot 1:A,A,*D,*D,*D|slot 2:B,B,B,B,*E|slot 3:C,*F,*F,*F,*F|#لما C خلص دخل F على طول
 @162
-مثل متجر تطبيقات للـ AI: containers مجربة، نماذج متدربة، Helm charts، ومكتبات. الـ container فيه النسخ الصح من CUDA والمكتبات.
-+تبدأ تدريب بـ PyTorch container بدل ما تقضي يوم على التعريفات.
+مثل متجر تطبيقات للـ AI: containers مجربة، نماذج trained، Helm charts، ومكتبات. الـ container فيه النسخ الصح من CUDA والمكتبات.
++تبدأ training بـ PyTorch container بدل ما تقضي يوم على التعريفات.
 !NGC مكان تنزل منه، مو سيرفر تشغيل. والـ GPU driver لازم يكون على جهازك، مو داخل الـ container.
 =tree|NGC catalog|Containers: PyTorch|Models: pretrained|Helm charts: K8s|SDKs
 @163
 DALI: فك الصور والتكبير على GPU عشان ما ينتظر الـ CPU. Riva: ASR و TTS والترجمة الفورية. DeepStream: عدة كاميرات مع كشف وتتبع.
 +الـ GPU استخدامه 40% بسبب تحميل الصور؟ DALI.
 !اسأل: وش نوع البيانات؟ تحميل = DALI، صوت = Riva، فيديو مباشر = DeepStream.
-=vs|DALI: تحميل البيانات; صور للتدريب|Riva: صوت; ASR / TTS|DeepStream: فيديو; كاميرات
+=vs|DALI: تحميل البيانات; صور للـ training|Riva: صوت; ASR / TTS|DeepStream: فيديو; كاميرات
 @164
 عمليات جماعية: all-reduce (اجمع ووزع)، broadcast، all-gather. تختار أحسن طريق: NVLink داخل الجهاز، و InfiniBand بين الأجهزة.
-+أي تدريب على أكثر من GPU. PyTorch يستخدمها تلقائياً.
++أي training على أكثر من GPU. PyTorch يستخدمها تلقائياً.
 !NCCL برنامج التواصل. NVLink السلك نفسه (hardware). MIG يقسم GPU، ما يوصل بينها.
 =flow|GPU 1: 2, GPU 2: 3, GPU 3: 5>*All-reduce (sum)>All GPUs: 10
 @165
@@ -124,7 +124,7 @@ ONNX يحفظ شكل الشبكة وأوزانها بصيغة يفهمها ال�
 @166
 كل أداة لها مرحلة. لو عرفت وين تجي في الخط، حليت أغلب أسئلة NVIDIA. الـ Guardrails تجي حول النموذج وقت التشغيل.
 +راجعه قبل الاختبار بدقايق.
-!الفخ المعتاد: يعطونك أداة صحيحة بس لمرحلة ثانية. اسأل: قبل التدريب؟ التدريب؟ التسريع؟ التشغيل؟
+!الفخ المعتاد: يعطونك أداة صحيحة بس لمرحلة ثانية. اسأل: قبل الـ training؟ الـ training؟ التسريع؟ التشغيل؟
 =flow|Curator>NeMo>TensorRT-LLM>Triton / NIM>*Guardrails
 =vs|Data: Curator; RAPIDS|Train: NeMo; Megatron|Optimize: TensorRT; TensorRT-LLM|*Serve: Triton; NIM
 @167
@@ -138,13 +138,13 @@ ONNX يحفظ شكل الشبكة وأوزانها بصيغة يفهمها ال�
 !serving غير training، وغير حفظ الملف في registry. أدواته: Triton و NIM.
 =flow|App>API>*Model server>GPU>Answer
 @169
-مثلاً FP32 من −1 إلى 1 نحوله لأرقام صحيحة من −127 إلى 127 بضرب في scale. طريقتين: PTQ بعد التدريب (سريع)، و QAT وقت التدريب (أدق).
+مثلاً FP32 من −1 إلى 1 نحوله لأرقام صحيحة من −127 إلى 127 بضرب في scale. طريقتين: PTQ بعد الـ training (سريع)، و QAT وقت الـ training (أدق).
 +نموذج ما يدخل في الـ GPU، أو تشغيل على جوال.
 !ممكن تشمل الـ weights والـ activations، مو الأوزان بس. نقص الدقة غالباً بسيط. ما تحذف أوزان، هذا pruning.
 =plot|quant|#نفس الموجة: ناعمة بـ FP32، ودرجات بـ INT8
 =math|x_{\text{INT8}} = \text{round}(\frac{x_{\text{FP32}}}{\text{scale}})|~INT8 value = round( FP32 value ÷ scale )|#نقسم على scale ونقرّب لأقرب رقم صحيح
 @170
-7 مليار × 2 bytes = 14GB للأوزان بـ FP16. زد عليها KV cache وشوية احتياط، تقريباً 20% أو أكثر. التدريب الكامل يحتاج أضعاف بسبب الـ gradients والـ optimizer.
+7 مليار × 2 bytes = 14GB للأوزان بـ FP16. زد عليها KV cache وشوية احتياط، تقريباً 20% أو أكثر. الـ training الكامل يحتاج أضعاف بسبب الـ gradients والـ optimizer.
 +تعرف إذا النموذج يدخل في GPU قبل ما تشتريه.
 !4-bit = نصف byte، يعني 7B تقريباً 3.5GB. احفظ: FP32 أربعة، FP16 اثنين، INT8 واحد.
 =bars|FP32: 28 GB=100|FP16: 14 GB=50*|INT8: 7 GB=25|4-bit: 3.5 GB=12|#نموذج 7B، الأوزان بس
@@ -180,9 +180,9 @@ Cold start: تنزيل الـ container + تحميل الأوزان في الـ 
 =bars|Step 1 new=5*|Step 2 new=25*|Step 3 new=100*|#نسبة المستخدمين على النسخة الجديدة
 @177
 Data drift: المدخلات تغيرت (مصطلحات جديدة). Concept drift: العلاقة نفسها تغيرت (شكل الاحتيال تغير). نراقب التوزيع والجودة وننبه.
-+بعد الإطلاق دايماً. العلاج: بيانات جديدة وإعادة تدريب.
++بعد الإطلاق دايماً. العلاج: بيانات جديدة وإعادة training.
 !الأوزان ما تغيرت، العالم اللي تغير. مو خطأ كود، وينزل تدريجي مو فجأة.
-=plot|drift|#نفس النموذج، والأداء ينزل مع الشهور لين نعيد التدريب
+=plot|drift|#نفس النموذج، والأداء ينزل مع الشهور لين نعيد الـ training
 @178
 الـ image وصفة ثابتة، والـ container نسخة شغالة منها. يشارك نواة النظام فأخف من virtual machine. عشان الـ GPU تحتاج NVIDIA Container Toolkit.
 +"يشتغل على جهازي" بس مو على السيرفر: حلها container.
@@ -211,7 +211,7 @@ TTFT = وقت الانتظار في الطابور + قراءة الـ prompt ك
 =vs|RLHF + PPO: reward model; RL loop; معقد|*DPO: أزواج chosen / rejected; loss مباشر; أبسط
 @183
 المقارنة أسهل للناس من إعطاء درجة: أي جواب أحسن A أو B؟ نحتاج تعليمات واضحة وناس متنوعين ومراجعة الاتفاق.
-+قبل تدريب reward model أو DPO.
++قبل training reward model أو DPO.
 !لو كل المقيّمين من خلفية وحدة، النموذج ياخذ ذوقهم. والبديل RLAIF: التقييم من AI.
 =vs|Answer A: طويل وغامض; ✗ rejected|*Answer B: واضح ومختصر; ✓ chosen
 @184
@@ -265,7 +265,7 @@ TTFT = وقت الانتظار في الطابور + قراءة الـ prompt ك
 !explainability = ليش هذا القرار بالذات. transparency = كيف النظام مبني وحدوده. النموذج الأدق غالباً أصعب تفسير.
 =bars|Income=60*|Debt=45|Age of account=15|#مثال: كم أثر كل عامل على قرار القرض
 @194
-الـ model card فيه: الاستخدام المقصود والممنوع، بيانات التدريب، النتائج لكل فئة، والمخاطر. للبيانات فيه datasheet. وقل للمستخدم إنه يكلم AI.
+الـ model card فيه: الاستخدام المقصود والممنوع، بيانات الـ training، النتائج لكل فئة، والمخاطر. للبيانات فيه datasheet. وقل للمستخدم إنه يكلم AI.
 +مع كل نموذج تنشره. NVIDIA عندها Model Card++ على NGC.
 !مو معناه تفتح الكود والأوزان للكل. والـ card مو GPU card.
 =stack|*Model card|Intended use|Training data|Performance per group|Limits and risks
@@ -281,12 +281,12 @@ TTFT = وقت الانتظار في الطابور + قراءة الـ prompt ك
 =flow|AI system>*Check against standard>Certified for use X
 @197
 قلل البيانات الشخصية، احذف PII، حذف المكرر (يقلل الحفظ)، واحترم طلب الحذف. نظام حماية البيانات في السعودية PDPL، وفي أوروبا GDPR.
-+أي بيانات عملاء تدخل تدريب أو prompt.
-!موافقة على "تحسين الخدمة" ما تعني موافقة على تدريب نموذج تبيعه. والحذف من قاعدة البيانات ما يحذف من الأوزان.
++أي بيانات عملاء تدخل training أو prompt.
+!موافقة على "تحسين الخدمة" ما تعني موافقة على training نموذج تبيعه. والحذف من قاعدة البيانات ما يحذف من الأوزان.
 =flow|Private data in training>Model memorizes>*Prompt reveals it
 @198
-epsilon يتحكم: صغير = noise أكثر وخصوصية أقوى ودقة أقل. في التدريب اسمه DP-SGD: نقص الـ gradient لكل مثال ونضيف noise.
-+إحصائيات طبية أو تدريب على بيانات حساسة.
+epsilon يتحكم: صغير = noise أكثر وخصوصية أقوى ودقة أقل. في الـ training اسمه DP-SGD: نقص الـ gradient لكل مثال ونضيف noise.
++إحصائيات طبية أو training على بيانات حساسة.
 !مو تشفير ولا حذف أسماء. إخفاء الأسماء (anonymization) ممكن ينكسر بالربط مع بيانات ثانية، والـ DP فيه ضمان رياضي.
 =plot|dp|#مع الشخص أو بدونه النتيجة تقريباً نفسها
 @199
@@ -317,7 +317,7 @@ NumPy مصفوفات على CPU. PyTorch مصفوفات (tensors) على GPU + a
 @204
 ثلاث قطع: AutoTokenizer، AutoModel، و Trainer. أو pipeline("sentiment-analysis") بسطر واحد. الـ Hub فيه نماذج وبيانات، ومكتبة PEFT للـ LoRA.
 +أسرع طريق لتجربة نموذج مفتوح.
-!Hugging Face شركة ومنصة، Transformers مكتبتها. NeMo أقوى للتدريب الضخم على GPUs كثيرة.
+!Hugging Face شركة ومنصة، Transformers مكتبتها. NeMo أقوى للـ training الضخم على GPUs كثيرة.
 =flow|Text>AutoTokenizer>*AutoModel>Prediction
 @205
 يعطيك قطع جاهزة: prompt templates، ربط مع vector DB، memory للمحادثة، tools، و agents. LlamaIndex شبيه ويركز على البيانات والـ RAG.

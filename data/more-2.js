@@ -1,6 +1,6 @@
 (window.MORE_TEXT=window.MORE_TEXT||[]).push(String.raw`
 @83
-تاخذ نموذج جاهز وتكمل تدريبه على بيانات أقل ومحددة، بـ learning rate صغير عشان ما يخرب اللي تعلمه. فيه طريقتين: continued pretraining على نصوص المجال بدون labels، و supervised fine-tuning على أزواج سؤال وجواب.
+تاخذ نموذج جاهز وتكمل الـ training حقه على بيانات أقل ومحددة، بـ learning rate صغير عشان ما يخرب اللي تعلمه. فيه طريقتين: continued pretraining على نصوص المجال بدون labels، و supervised fine-tuning على أزواج سؤال وجواب.
 +تبغى النموذج يفهم مصطلحات قانونية، أو يكتب تقارير بشكل ثابت.
 !جودة البيانات أهم من كثرتها: ألف مثال نظيف أحسن من مية ألف فيها أخطاء. وغير RAG، هنا الأوزان تتغير.
 =flow|General LLM>+ medical data>*Medical LLM
@@ -20,18 +20,18 @@
 !الـ PEFT عائلة، و LoRA واحد منها. NeMo إطار يدعمها، مو طريقة PEFT.
 =tree|PEFT|LoRA: low-rank matrices|Adapters: extra layers|Prompt tuning: soft prompts|P-tuning: prompt encoder
 @87
-بدل ما نعدل مصفوفة W الكبيرة، نضيف جنبها A و B صغار. مثال: 4096 × 4096 تقريباً 16.8 مليون رقم. مع rank = 8 نحتاج 65 ألف بس. بعد التدريب تقدر تدمجهم في W فما تبطئ الـ inference.
+بدل ما نعدل مصفوفة W الكبيرة، نضيف جنبها A و B صغار. مثال: 4096 × 4096 تقريباً 16.8 مليون رقم. مع rank = 8 نحتاج 65 ألف بس. بعد الـ training تقدر تدمجهم في W فما تبطئ الـ inference.
 +الاختيار الأول لأغلب مشاريع التخصيص. جرب rank من 8 إلى 32.
-!rank أعلى = قدرة أكثر وذاكرة أكثر. الأوزان الأصلية مجمدة. و LoRA يقلل ذاكرة التدريب، مو ذاكرة النموذج الأساسي نفسه.
+!rank أعلى = قدرة أكثر وذاكرة أكثر. الأوزان الأصلية مجمدة. و LoRA يقلل ذاكرة الـ training، مو ذاكرة النموذج الأساسي نفسه.
 =tree|Input|W: frozen, big|*A × B: trained, small|#الـ input يمر على الاثنين، ونجمع الناتجين
 =math|W′ = W + \under{A}{d × r} × \under{B}{r × d}|~W′ = W + A × B      (d × r) × (r × d)|#W مجمّدة. A و B صغيرة لأن r أصغر بكثير من d
 @88
 النموذج الأساسي محفوظ بـ 4-bit (نوع اسمه NF4)، وطبقات LoRA بدقة 16-bit تتدرب فوقه. الورقة الأصلية دربت نموذج 65B على GPU واحد بـ 48GB.
 +عندك GPU واحد وتبغى تخصص نموذج كبير.
 !QLoRA = Quantization + LoRA. أوفر في الذاكرة بس ممكن أبطأ شوي من LoRA. الـ adapters نفسها مو 4-bit.
-=bars|Full FT 16-bit=100|LoRA=40|QLoRA=14*|#ذاكرة التدريب بشكل تقريبي
+=bars|Full FT 16-bit=100|LoRA=40|QLoRA=14*|#ذاكرة الـ training بشكل تقريبي
 @89
-نضيف قبل النص كم متجه (مثلاً 20) يتعلمهم التدريب. ما هي كلمات تقدر تقرأها، أرقام بس. الـ p-tuning يستخدم شبكة صغيرة (LSTM أو MLP) تولد هذي المتجهات.
+نضيف قبل النص كم متجه (مثلاً 20) يتعلمهم الـ training. ما هي كلمات تقدر تقرأها، أرقام بس. الـ p-tuning يستخدم شبكة صغيرة (LSTM أو MLP) تولد هذي المتجهات.
 +مهمة وحدة محددة بأقل عدد parameters. NeMo يدعمها، ويسميها prompt learning.
 !hard prompt = كلمات تكتبها أنت (prompt engineering). soft prompt = متجهات تتدرب (prompt tuning). virtual tokens = soft prompt.
 =chips|*v1|*v2|*v3|Classify|this|review|#الملون متجهات تتدرب، والباقي نص عادي، والنموذج مجمد
@@ -53,7 +53,7 @@
 @93
 في الصور: قلب، تدوير، قص، تغيير إضاءة. في النص: إعادة صياغة، back-translation (ترجم وارجع)، وتبديل مرادفات. الـ label ما يتغير.
 +بيانات قليلة أو فئة نادرة.
-!لازم التغيير ما يغير المعنى: قلب صورة رقم 6 يصير 9! وتطبقه على التدريب بس، مو على الـ test.
+!لازم التغيير ما يغير المعنى: قلب صورة رقم 6 يصير 9! وتطبقه على الـ training بس، مو على الـ test.
 =tree|Cat photo|Flipped: cat|Rotated: cat|Cropped: cat|Darker: cat
 @94
 لو الـ gradient كبير والخطوة كبيرة، الأوزان تنط لقيم ضخمة ويطلع NaN. الـ gradient clipping يحط سقف لحجم الـ gradient.
@@ -62,8 +62,8 @@
 =plot|unstable|#الأحمر learning rate عالي، والأزرق مناسب
 @95
 الـ FP16 نصف حجم FP32، فالنقل والحساب أسرع. الأشياء الحساسة مثل جمع الـ loss تبقى FP32. الـ FP16 مداه صغير فيحتاج loss scaling. الـ BF16 مداه زي FP32 بس دقته أقل، فما يحتاجه.
-+شبه أساسي في أي تدريب LLM على GPUs من NVIDIA (Tensor Cores).
-!هذا للتدريب. الـ quantization إلى INT8 أو 4-bit غالباً للـ inference. الاثنين يقللون الـ bits بس الهدف مختلف.
++شبه أساسي في أي training LLM على GPUs من NVIDIA (Tensor Cores).
+!هذا للـ training. الـ quantization إلى INT8 أو 4-bit غالباً للـ inference. الاثنين يقللون الـ bits بس الهدف مختلف.
 =vs|FP32: 32 bits; مدى كبير; الأدق|FP16: 16 bits; مدى صغير; loss scaling|*BF16: 16 bits; مدى FP32; الأشهر للـ LLM
 @96
 الـ backward يحتاج activations من الـ forward. بدل ما نخزنها كلها، نخزن كم وحدة ونعيد حساب الباقي وقت الحاجة. يزيد الوقت تقريباً 20% إلى 30%.
@@ -73,7 +73,7 @@
 @97
 الـ GPU ما يشيل batch من 32؟ شغل 4 مرات بـ 8، اجمع الـ gradients، وبعدها حدّث مرة وحدة. النتيجة قريبة من batch 32.
 +GPU واحد بذاكرة محدودة وتبغى batch كبير.
-!ما يسرع التدريب، بس يخليه ممكن. والـ checkpointing يوفر من الـ activations، والـ accumulation من حجم الـ batch.
+!ما يسرع الـ training، بس يخليه ممكن. والـ checkpointing يوفر من الـ activations، والـ accumulation من حجم الـ batch.
 =flow|Batch 8>Batch 8>Batch 8>Batch 8>*1 update (= 32)
 @98
 الطالب يتعلم من احتمالات المعلم كلها (soft labels)، مو الجواب بس. لو المعلم قال "قطة 80%، نمر 18%" الطالب يتعلم إن القطة تشبه النمر. وهذي معلومة أكثر من label واحد.
@@ -97,7 +97,7 @@
 =plot|ring|#كل GPU يكلم جاره بس
 @102
 النص ينقسم tokens، وكل token له رقم (ID) من الـ vocabulary، والرقم يصير embedding. النموذج ما يشوف الحروف أبداً.
-+قبل أي تدريب أو inference. تكلفة الـ API محسوبة بالـ tokens.
++قبل أي training أو inference. تكلفة الـ API محسوبة بالـ tokens.
 !tokenization = تقسيم. embedding = تحويل لمتجه يحمل معنى. لو السؤال فيه splitting فهو tokenization.
 =flow|"unhappy cats">un · happy · cats>*[403, 8057, 11875]>Embeddings|#الأرقام للتوضيح
 @103
@@ -111,14 +111,14 @@ GPT-2 عنده 50,257 token. القاموس الكبير يخلي النص أق�
 !vocabulary size = عدد الأسطر في جدول الـ embedding. embedding dimension = عدد الأعمدة. context window = كم token تدخل مع بعض. ثلاثة أرقام مختلفة.
 =grid|,dim 1,dim 2,dim 3|cat:.2,.7,.1|dog:.3,.6,.1|car:.9,.1,.5|#الأسطر = vocabulary size، والأعمدة = embedding dimension
 @105
-tokenizer متدرب على الإنجليزي ممكن يقسم كلمة عربية إلى 5 أو 6 قطع، فنفس المعنى يكلف أكثر وياكل السياق أسرع.
+tokenizer trained على الإنجليزي ممكن يقسم كلمة عربية إلى 5 أو 6 قطع، فنفس المعنى يكلف أكثر وياكل السياق أسرع.
 +قيسها: عدد الـ tokens ÷ عدد الكلمات. لو أعلى من 2 بكثير فالـ tokenizer مو مناسب.
 !لو غيرت الـ tokenizer لازم تدرب الـ embeddings من جديد، ما تقدر تبدله على نموذج جاهز كذا.
 =bars|English sentence=30*|Arabic, poor tokenizer=90|Arabic, good tokenizer=40|#عدد tokens لنفس المعنى، مثال تقريبي
 @106
 الخطوات: شيل HTML والنص المكسور، فلتر اللغة، فلتر الجودة، احذف المكرر، واحذف البيانات الشخصية. التكرار نوعين: exact (نفس النص بالـ hash) و fuzzy (متشابه، بـ MinHash).
 +NeMo Curator يسويها على GPUs لكميات ضخمة.
-!الفايدة: حفظ أقل (memorization)، حساب أقل، وتقييم أنظف. وكمان لازم تحذف من التدريب أي شي موجود في الـ test (decontamination).
+!الفايدة: حفظ أقل (memorization)، حساب أقل، وتقييم أنظف. وكمان لازم تحذف من الـ training أي شي موجود في الـ test (decontamination).
 =flow|Raw web text>Clean>Quality filter>*Deduplicate>Training set
 @107
 Stemming قص سريع بقواعد: studies تصير studi. Lemmatization يستخدم قاموس ويعرف نوع الكلمة: studies تصير study، و better تصير good.
@@ -138,7 +138,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 =chips|the cat|cat sat|sat on|on the|the mat|#Bigrams لجملة: the cat sat on the mat
 @110
 رموز تصف شكل النص: \d رقم، + مرة أو أكثر، | يعني أو، [A-Z] حرف كبير. مثلاً 05\d{8} يلقى رقم جوال سعودي.
-+فلترة بيانات التدريب بكلمات محددة، وتنظيف إيميلات وأرقام (PII).
++فلترة بيانات الـ training بكلمات محددة، وتنظيف إيميلات وأرقام (PII).
 !الـ regex يطابق الشكل مو المعنى. لو تبغى المعنى استخدم embeddings أو NER.
 =flow|"Call 0551234567 now">*05\d{8}>0551234567
 @111
@@ -148,7 +148,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 =vs|Before: é (1 code); e + ´ (2 codes); نفس الشكل، مختلفين|*After NFC: é (1 code); é (1 code)
 @112
 شوف الحجم والأنواع، القيم الناقصة، التوزيعات، توازن الفئات، العلاقات، والقيم الشاذة. في النص: أطوال، تكرار كلمات، n-grams، ومكررات.
-+أول شي بعد ما تجيب البيانات. ساعة هنا توفر أيام تدريب.
++أول شي بعد ما تجيب البيانات. ساعة هنا توفر أيام training.
 !الـ EDA ما يختار learning rate ولا عدد الطبقات. هدفه patterns و anomalies. وعلى GPU نسويه بـ cuDF.
 =tree|EDA|Missing values: 12%|Classes: 95 / 5|Outliers: age 999|Duplicates: 3K
 @113
@@ -158,7 +158,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 =flow|Raw text>Guidelines>2 annotators>*Agreement check>Labels
 @114
 أنواعه: تمثيل ناقص (فئة قليلة)، تاريخي (قرارات قديمة ظالمة)، و labeling (رأي المعنونين). النموذج ممكن يكبّر الفرق مو بس ينسخه.
-+قبل التدريب عد كل فئة. بعده قيس الأداء لكل فئة لحالها.
++قبل الـ training عد كل فئة. بعده قيس الأداء لكل فئة لحالها.
 !حذف عمود الجنس ما يكفي، لأن أعمدة ثانية تدل عليه (proxy) مثل اسم الجامعة أو الحي.
 =bars|Group A in data=90|Group B in data=10*|#النموذج بيتعلم A زين و B ضعيف
 @115
@@ -169,7 +169,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 @116
 يقارن نموذجك بنموذج بسيط يتوقع المتوسط دايماً. 0.85 يعني يفسر 85% من التغير. صفر يعني زي المتوسط. ممكن يطلع سالب لو أسوأ منه.
 +تقييم regression. مع MAE أو RMSE عشان تعرف الخطأ بالوحدة الحقيقية.
-!الـ R² مو accuracy ولا للتصنيف. وعالي على التدريب بس ممكن يكون overfitting.
+!الـ R² مو accuracy ولا للتصنيف. وعالي على الـ training بس ممكن يكون overfitting.
 =plot|r2|#يسار: النقاط قريبة من الخط. يمين: متفرقة
 =math|R^{2} = 1 − \frac{\sum_{i} (y_{i} − ŷ_{i})^{2}}{\sum_{i} (y_{i} − ȳ)^{2}}|~R² = 1 − (model error ÷ error of always guessing the mean)|#فوق: خطأ نموذجك. تحت: خطأ واحد يخمّن المتوسط ȳ دايماً
 @117
@@ -183,7 +183,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 !correlation = 0 يعني ما فيه علاقة خطية، بس ممكن فيه علاقة منحنية. ولو قال "proves that X causes Y" من بيانات مشاهدة بس، فهو غلط.
 =tree|Hot weather|Ice cream sales: ↑|Drowning: ↑|#السبب واحد، والاثنين ما يسببون بعض
 @119
-أمثلة: حسبت المتوسط على كل البيانات قبل التقسيم، نفس المريض في train و test، أو عمود يكشف الجواب. في الـ LLMs: أسئلة الـ benchmark موجودة في بيانات التدريب.
+أمثلة: حسبت المتوسط على كل البيانات قبل التقسيم، نفس المريض في train و test، أو عمود يكشف الجواب. في الـ LLMs: أسئلة الـ benchmark موجودة في بيانات الـ training.
 +علامته: نتيجة ممتازة بشكل مريب، وتنهار في الواقع.
 !قسم أول، وبعدها fit للـ scaler على الـ train بس، ثم طبقه على الـ test. في السلاسل الزمنية قسم بالتاريخ مو عشوائي.
 =vs|Wrong: Scale all data; then split; test leaked|*Right: Split first; fit on train; apply to test
@@ -195,7 +195,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 @121
 يحاولون يخلون الجيران جيران لما ننزل من 768 بُعد إلى 2. الـ UMAP أسرع ويحافظ على الشكل العام أحسن. موجودين في cuML على GPU.
 +تشوف embeddings: هل الفئات منفصلة؟ فيه عينات في مكان غلط؟
-!المسافات بين المجموعات البعيدة وحجمها في t-SNE ما لها معنى دقيق. للرسم مو لتدريب نموذج. الـ PCA خطي وأسرع.
+!المسافات بين المجموعات البعيدة وحجمها في t-SNE ما لها معنى دقيق. للرسم مو لـ training نموذج. الـ PCA خطي وأسرع.
 =plot|clusters|#من مئات الأبعاد إلى رسمة تشوفها بعينك
 @122
 نظام التشغيل يربط الملف بالذاكرة ويحمل الصفحات اللي تطلبها بس. مكتبة Hugging Face Datasets تستخدم Apache Arrow بهالطريقة.
@@ -215,7 +215,7 @@ unigram كلمة، bigram كلمتين، trigram ثلاث. نموذج n-gram ي�
 =math|\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}|\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}|\text{F1} = \frac{2 × P × R}{P + R}|~Precision = TP/(TP+FP)    Recall = TP/(TP+FN)    F1 = 2PR/(P+R)|#TP مسكناه صح، FP إنذار كاذب، FN حالة فاتتنا. P هي Precision و R هي Recall
 @125
 ألف معاملة فيها 10 احتيال. نموذج يقول "سليم" دايماً دقته 99% وما مسك ولا وحدة، يعني recall = 0.
-+استخدم F1 أو PR-AUC. وفي التدريب: class weights أو oversampling للفئة القليلة.
++استخدم F1 أو PR-AUC. وفي الـ training: class weights أو oversampling للفئة القليلة.
 !كلمة imbalanced في السؤال = لا تختار accuracy. والـ oversampling يكون بعد التقسيم وعلى الـ train بس.
 =bars|Accuracy=99|Recall for fraud=1*|#نفس النموذج، والرقم الأول يخدع
 @126
@@ -242,12 +242,12 @@ ROUGE-1 كلمات مفردة، ROUGE-2 أزواج، ROUGE-L أطول تسلسل
 @130
 GLUE تسع مهام فهم لغة (مشاعر، تشابه جمل، استنتاج)، و SuperGLUE أصعب منها. MMLU اختيارات في 57 مادة. غيرها: HumanEval للكود، GSM8K لحساب المدرسة، و TruthfulQA للصدق.
 +مقارنة أولية بين نماذج قبل ما تختبر على بياناتك.
-!نتيجة عالية ممكن تكون بسبب إن الأسئلة كانت في التدريب (contamination). وبنشمارك عام ما يضمن مهمتك.
+!نتيجة عالية ممكن تكون بسبب إن الأسئلة كانت في الـ training (contamination). وبنشمارك عام ما يضمن مهمتك.
 =tree|Benchmarks|GLUE: language understanding|MMLU: 57 subjects|HumanEval: code|GSM8K: math
 @131
 أداة مفتوحة من EleutherAI. تختار النموذج والمهام وتشغل أمر واحد، وكل النماذج تنقاس بنفس الـ prompts ونفس طريقة الحساب.
 +بعد fine-tuning: هل خرب شي كان يعرفه؟ شغل MMLU قبل وبعد.
-!أداة تقييم مو تدريب. وتغيير عدد الـ few-shot أو الـ prompt يغير النتيجة، فثبتهم.
+!أداة تقييم مو training. وتغيير عدد الـ few-shot أو الـ prompt يغير النتيجة، فثبتهم.
 =flow|Model A, Model B>*Same tasks, same prompts>Comparable scores
 @132
 حط معايير واضحة (صحة، وضوح، فايدة)، أكثر من مقيّم، ولا يعرفون أي نموذج كتب (blind). قيس الاتفاق بينهم.
@@ -267,7 +267,7 @@ GLUE تسع مهام فهم لغة (مشاعر، تشابه جمل، استنت�
 @135
 قسم k = 5. درب على 4 وقيس على 1، وكرر 5 مرات بحيث كل جزء ياخذ دوره. خذ المتوسط والانحراف.
 +بيانات قليلة، أو ما عندك test set.
-!يكلف k مرات تدريب، فنادر مع الـ LLMs الضخمة. ما ينفع عشوائي مع بيانات زمنية.
+!يكلف k مرات training، فنادر مع الـ LLMs الضخمة. ما ينفع عشوائي مع بيانات زمنية.
 =grid|,part 1,part 2,part 3,part 4,part 5|run 1:*test,2,2,2,2|run 2:2,*test,2,2,2|run 3:2,2,*test,2,2|run 4:2,2,2,*test,2|run 5:2,2,2,2,*test
 @136
 لو 10% من البيانات سبام، كل جزء بيكون فيه 10% سبام. التقسيم العادي ممكن يعطي جزء بدون ولا سبام.

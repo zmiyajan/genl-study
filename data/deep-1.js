@@ -20,7 +20,7 @@ DEEP.fundamentals=`
 <li>يكرر آلاف المرات.</li></ol>
 <div class="compare"><b>فخ:</b> الـ backpropagation <b>يحسب</b> الـ gradients، والـ optimizer (gradient descent) هو اللي <b>يعدل</b> الأوزان. لو ما فيه خيار للـ optimizer، اختر backpropagation.</div>
 <h3>4. الإعدادات (hyperparameters)</h3>
-<p>الـ <b>parameter</b> يتعلمه النموذج، مثل الأوزان. الـ <b>hyperparameter</b> تحدده أنت قبل التدريب.</p>
+<p>الـ <b>parameter</b> يتعلمه النموذج، مثل الأوزان. الـ <b>hyperparameter</b> تحدده أنت قبل الـ training.</p>
 <ul><li><b>Learning rate</b>: حجم الخطوة. كبير جداً = الـ loss يقفز أو يصير NaN. صغير جداً = بطيء.</li>
 <li><b>Batch size</b>: كم مثال يشوف قبل كل تعديل.</li>
 <li><b>Epoch</b>: مرور كامل على كل البيانات. لو عندك 1000 مثال والـ batch 100، فالـ epoch الواحد = 10 تعديلات (iterations).</li></ul>
@@ -36,9 +36,9 @@ DEEP.fundamentals=`
 <tr><td>GELU</td><td>مثل ReLU بس أنعم</td><td>BERT و GPT</td></tr>
 <tr><td>Tanh</td><td>-1 إلى 1</td><td>RNN القديمة</td></tr></table>
 <h3>7. Overfitting و Underfitting</h3>
-<p><b>Overfitting</b>: طالب حفظ أسئلة السنوات الماضية وما فهم. ممتاز في التدريب وضعيف في الجديد. <b>Underfitting</b>: طالب ما ذاكر أصلاً. ضعيف في الاثنين.</p>
+<p><b>Overfitting</b>: طالب حفظ أسئلة السنوات الماضية وما فهم. ممتاز في الـ training وضعيف في الجديد. <b>Underfitting</b>: طالب ما ذاكر أصلاً. ضعيف في الاثنين.</p>
 <div class="callout"><b>كيف تكتشفه من الرسم؟</b> الـ training loss ينزل والـ validation loss بدأ يرتفع = overfitting.</div>
-<p>العلاج: <b>dropout</b> (يطفي neurons عشوائياً وقت التدريب)، <b>L1/L2</b> (يعاقب الأوزان الكبيرة، والـ L1 يصفّر بعضها)، بيانات أكثر أو augmentation، و <b>early stopping</b>.</p>
+<p>العلاج: <b>dropout</b> (يطفي neurons عشوائياً وقت الـ training)، <b>L1/L2</b> (يعاقب الأوزان الكبيرة، والـ L1 يصفّر بعضها)، بيانات أكثر أو augmentation، و <b>early stopping</b>.</p>
 <p>مصطلح قريب: <b>bias عالي</b> = underfitting، و <b>variance عالي</b> = overfitting.</p>
 <h3>8. تقسيم البيانات</h3>
 <ul><li><b>Training</b>: يتعلم منها.</li><li><b>Validation</b>: تختار فيها الإعدادات وتكتشف الـ overfitting.</li><li><b>Test</b>: مرة وحدة في النهاية، تقييم محايد.</li></ul>
@@ -46,9 +46,9 @@ DEEP.fundamentals=`
 <p>في الـ backpropagation نضرب أرقام ببعض عبر الطبقات. مثلاً 0.5 مضروبة في نفسها 20 مرة تطلع 0.000001 تقريباً، فالطبقات الأولى ما تتعلم. هذا <b>vanishing</b>. لو الأرقام أكبر من 1 تنفجر، وهذا <b>exploding</b>.</p>
 <p>حلول الـ vanishing: ReLU و residual connections و normalization. حل الـ exploding: <b>gradient clipping</b>.</p>
 <h3>10. Normalization</h3>
-<p><b>Batch norm</b> يوحد القيم عبر أمثلة الـ batch (مشهور في الصور). <b>Layer norm</b> يوحد القيم داخل المثال الواحد (المستخدم في الـ transformers). الاثنين يخلون التدريب مستقر وأسرع.</p>
+<p><b>Batch norm</b> يوحد القيم عبر أمثلة الـ batch (مشهور في الصور). <b>Layer norm</b> يوحد القيم داخل المثال الواحد (المستخدم في الـ transformers). الاثنين يخلون الـ training مستقر وأسرع.</p>
 <h3>11. Transfer learning و Foundation models</h3>
-<p>بدل ما تعلم طفل من الصفر، تجيب مهندس وتعلمه شغلك في أسبوع. الـ <b>foundation model</b> متدرب على بيانات ضخمة ويتكيف مع مهام كثيرة. والتكييف اسمه <b>transfer learning</b> أو <b>fine-tuning</b>.</p>
+<p>بدل ما تعلم طفل من الصفر، تجيب مهندس وتعلمه شغلك في أسبوع. الـ <b>foundation model</b> trained على بيانات ضخمة ويتكيف مع مهام كثيرة. والتكييف اسمه <b>transfer learning</b> أو <b>fine-tuning</b>.</p>
 <h3>12. النماذج التوليدية</h3>
 <ul><li><b>GAN</b>: الـ generator يزور، والـ discriminator يكشف. يتنافسون لين يصير التزوير مقنع.</li>
 <li><b>Diffusion</b>: الـ forward يضيف noise للصورة لين تصير تشويش. النموذج يتعلم الـ reverse: يشيل الـ noise خطوة خطوة. وقت التوليد يبدأ من noise ويطلع صورة.</li>
@@ -61,7 +61,7 @@ DEEP.fundamentals=`
 <h3>15. خوارزميات ML تقليدية</h3>
 <table><tr><th>الخوارزمية</th><th>وظيفتها</th></tr><tr><td>K-means</td><td>clustering، بدون labels</td></tr><tr><td>PCA</td><td>تقليل الأبعاد</td></tr><tr><td>Decision tree / Random forest</td><td>تصنيف وتوقع بأسئلة نعم/لا</td></tr><tr><td>XGBoost</td><td>أشجار كثيرة كل وحدة تصلح خطأ اللي قبلها، ممتاز للجداول</td></tr><tr><td>SVM</td><td>يلقى أفضل خط يفصل بين فئتين</td></tr></table>
 <h3>16. ترتيب مشروع ML</h3>
-<div class="callout">جمع البيانات ← تنظيفها ← تدريب النموذج ← تقييمه ← نشره ← مراقبته</div>`;
+<div class="callout">جمع البيانات ← تنظيفها ← training النموذج ← تقييمه ← نشره ← مراقبته</div>`;
 
 DEEP.transformer=`
 <p>هذا قلب الاختبار. افهم الـ attention وبتحل أغلب الأسئلة.</p>
@@ -95,7 +95,7 @@ DEEP.transformer=`
 <tr><td>يتدرب على</td><td>توقع كلمة مخفية (masked)</td><td>توقع الكلمة الجاية</td><td>تحويل نص لنص</td></tr>
 <tr><td>يناسب</td><td>تصنيف، مشاعر، embeddings</td><td>توليد، محادثة</td><td>ترجمة، تلخيص</td></tr></table>
 <h3>9. Causal masking</h3>
-<p>وقت التدريب الجملة كلها موجودة قدام النموذج، فممكن «يغش» ويشوف الكلمة الجاية. الـ mask يحط سالب ما لا نهاية على درجات الكلمات الجاية، فتصير نسبتها صفر بعد الـ softmax.</p>
+<p>وقت الـ training الجملة كلها موجودة قدام النموذج، فممكن «يغش» ويشوف الكلمة الجاية. الـ mask يحط سالب ما لا نهاية على درجات الكلمات الجاية، فتصير نسبتها صفر بعد الـ softmax.</p>
 <h3>10. كيف يولد النص؟ (autoregressive)</h3>
 <p>يتوقع token واحد، يضيفه للنص، ثم يتوقع اللي بعده. لذلك الرد يطلع كلمة كلمة.</p>
 <p><b>KV cache</b>: في كل خطوة الكلمات القديمة ما تغيرت، فليش نعيد حساب K و V لها؟ نحفظها. النتيجة أسرع بكثير، لكن تاكل ذاكرة تزيد مع طول النص.</p>
@@ -146,7 +146,7 @@ DEEP.prompt=`
 
 DEEP.rag=`
 <h3>1. المشكلة</h3>
-<p>الـ LLM معلوماته واقفة عند تاريخ تدريبه، وما يعرف ملفات شركتك، وممكن يخترع. الـ <b>RAG</b> مثل اختبار كتاب مفتوح: قبل ما يجاوب، نجيب له الصفحات المناسبة.</p>
+<p>الـ LLM معلوماته واقفة عند تاريخ الـ training حقه، وما يعرف ملفات شركتك، وممكن يخترع. الـ <b>RAG</b> مثل اختبار كتاب مفتوح: قبل ما يجاوب، نجيب له الصفحات المناسبة.</p>
 <h3>2. الـ embeddings</h3>
 <p>نحول النص لمتجه أرقام، مثلاً 768 رقم. النصوص المتشابهة في المعنى تطلع قريبة من بعض، حتى لو الكلمات مختلفة: «سيارة» قريبة من «مركبة».</p>
 <ul><li><b>Word2vec</b>: متجه ثابت لكل كلمة. كلمة bank لها متجه واحد سواء بنك أو ضفة نهر.</li><li><b>BERT</b>: المتجه يتغير حسب الجملة (contextual).</li><li><b>Embedding dimension</b>: عدد الأرقام في المتجه. أكبر = تفاصيل أكثر وتخزين أكثر.</li></ul>
@@ -171,7 +171,7 @@ DEEP.rag=`
 <table><tr><th>المقياس</th><th>يجاوب على</th></tr><tr><td>Context precision</td><td>كم من المقاطع المسترجعة مفيد؟</td></tr><tr><td>Context recall / Recall@k</td><td>هل جبنا كل المفيد؟</td></tr><tr><td>Faithfulness / groundedness</td><td>هل الجواب مدعوم بالمقاطع؟</td></tr><tr><td>Response relevancy</td><td>هل الجواب يخص السؤال؟</td></tr></table>
 <h3>11. لو الـ RAG غلط، وين المشكلة؟</h3>
 <ul><li>المقاطع غلط = مشكلة <b>retrieval</b>: عدل الـ chunking أو الـ embedding أو أضف reranker.</li><li>المقاطع صح والجواب غلط = مشكلة <b>generation</b>: عدل الـ prompt أو النموذج.</li><li>مقاطع كثيرة مرة = <b>context stuffing</b>: يتشتت النموذج.</li><li><b>Query expansion</b>: نضيف مرادفات للسؤال عشان نلقى أكثر.</li></ul>
-<div class="compare"><b>فخ متكرر:</b> أي خيار يقول إن الـ RAG يعيد تدريب النموذج أو يلغي الهلوسة تماماً = غلط. هو <b>يقلل</b> بس.</div>`;
+<div class="compare"><b>فخ متكرر:</b> أي خيار يقول إن الـ RAG يعيد training النموذج أو يلغي الهلوسة تماماً = غلط. هو <b>يقلل</b> بس.</div>`;
 
 DEEP.finetune=`
 <h3>1. حياة النموذج</h3>
@@ -190,8 +190,8 @@ DEEP.finetune=`
 <p><b>QLoRA</b> = LoRA + النموذج الأصلي مضغوط 4-bit. فتقدر تدرب نموذج كبير على GPU واحد.</p>
 <h3>4. طرق PEFT الثانية</h3>
 <ul><li><b>Prompt tuning</b>: يضيف متجهات تتدرب قبل المدخل. اسمها soft prompts لأنها أرقام، مو كلمات تنقرأ.</li><li><b>P-tuning</b>: نفس الفكرة بس شبكة صغيرة تولد الـ soft prompts.</li><li><b>Adapters</b>: طبقات صغيرة داخل النموذج.</li></ul>
-<div class="compare"><b>فخ:</b> الـ prompt <b>engineering</b> تكتبه بيدك. الـ prompt <b>tuning</b> تدريب.</div>
-<h3>5. مشاكل التدريب وحلولها</h3>
+<div class="compare"><b>فخ:</b> الـ prompt <b>engineering</b> تكتبه بيدك. الـ prompt <b>tuning</b> training.</div>
+<h3>5. مشاكل الـ training وحلولها</h3>
 <table><tr><th>المشكلة</th><th>الحل</th></tr>
 <tr><td>Overfitting</td><td>early stopping، بيانات أكثر، dropout</td></tr>
 <tr><td>Catastrophic forgetting (نسى القديم)</td><td>LoRA، learning rate أقل، خلط بيانات قديمة</td></tr>
@@ -201,18 +201,18 @@ DEEP.finetune=`
 <ul><li><b>Mixed precision</b>: أغلب الحساب بـ FP16 أو BF16، والحساس بـ FP32. الـ <b>BF16</b> له نفس مدى FP32 فهو أثبت من FP16.</li><li><b>Gradient checkpointing</b>: ما يحفظ كل النتائج الوسطية، يعيد حسابها. ذاكرة أقل ووقت أكثر.</li><li><b>Gradient accumulation</b>: يجمع 8 دفعات فيها 4 أمثلة كأنها 32.</li></ul>
 <h3>7. تصغير النموذج: ثلاث طرق لا تخلط بينها</h3>
 <table><tr><th>الطريقة</th><th>الفكرة</th><th>كلمة السر</th></tr><tr><td>Quantization</td><td>أرقام بدقة أقل</td><td>precision، INT8</td></tr><tr><td>Pruning</td><td>حذف أوزان مو مهمة</td><td>remove weights</td></tr><tr><td>Distillation</td><td>نموذج صغير يقلد كبير</td><td>teacher / student</td></tr></table>
-<h3>8. تدريب على GPUs كثيرة</h3>
+<h3>8. training على GPUs كثيرة</h3>
 <p>تخيل مصنع سيارات:</p>
 <ul><li><b>Data parallelism</b>: كذا مصنع كامل، وكل واحد ياخذ طلبات مختلفة. كل GPU عنده نسخة كاملة من النموذج.</li><li><b>Pipeline parallelism</b>: خط إنتاج، كل محطة تسوي مرحلة. كل GPU عنده طبقات.</li><li><b>Tensor parallelism</b>: القطعة الواحدة يشتغل عليها كذا عامل. الطبقة نفسها مقسومة.</li></ul>
 <p>في الـ data parallel لازم الـ GPUs يتفقون على الـ gradients بعد <b>كل خطوة</b>. الطريقة الكفؤة <b>ring all-reduce</b>: كل واحد يمرر لجاره، بدون جهاز رئيسي يصير زحمة. والمكتبة المسؤولة <b>NCCL</b>.</p>
 <h3>9. بيانات الـ fine-tuning</h3>
-<p>الجودة أهم من الكمية. نوّع الأمثلة، نظفها، وافصل validation. وسوّ <b>EDA</b> قبل التدريب عشان تكتشف الأخطاء.</p>`;
+<p>الجودة أهم من الكمية. نوّع الأمثلة، نظفها، وافصل validation. وسوّ <b>EDA</b> قبل الـ training عشان تكتشف الأخطاء.</p>`;
 
 DEEP.data=`
 <p>هذا المحور 14% من الاختبار الرسمي.</p>
-<h3>1. خطوات تجهيز نص لتدريب LLM</h3>
+<h3>1. خطوات تجهيز نص لـ training LLM</h3>
 <div class="callout">جمع (scraping) ← تنظيف HTML والرموز ← فلترة الجودة واللغة ← <b>deduplication</b> ← إزالة PII ← tokenization</div>
-<ul><li><b>ليش نحذف المكرر؟</b> المكرر يخلي النموذج يحفظ بدل ما يتعلم، ويضيع حساب.</li><li><b>PII</b>: أسماء وأرقام وهويات. النموذج ممكن يحفظها ويسربها.</li><li><b>Data contamination</b>: أسئلة الاختبار موجودة في التدريب، فالنتيجة تطلع مزيفة.</li></ul>
+<ul><li><b>ليش نحذف المكرر؟</b> المكرر يخلي النموذج يحفظ بدل ما يتعلم، ويضيع حساب.</li><li><b>PII</b>: أسماء وأرقام وهويات. النموذج ممكن يحفظها ويسربها.</li><li><b>Data contamination</b>: أسئلة الاختبار موجودة في الـ training، فالنتيجة تطلع مزيفة.</li></ul>
 <h3>2. الـ tokenization بالتفصيل</h3>
 <table><tr><th>النوع</th><th>unhappiness</th><th>العيب</th></tr><tr><td>Word</td><td>[unhappiness]</td><td>كلمة جديدة = [UNK] مجهولة</td></tr><tr><td>Character</td><td>[u, n, h, ...]</td><td>التسلسل يصير طويل جداً</td></tr><tr><td>Subword</td><td>[un, happi, ness]</td><td>الحل الوسط، والمستخدم في LLMs</td></tr></table>
 <p><b>BPE</b> (في GPT): يبدأ بحروف ويدمج أكثر زوج يتكرر، ويكرر. <b>WordPiece</b> (في BERT): يشبهه بس يختار الدمج بالاحتمال. <b>SentencePiece</b>: يشتغل على النص الخام بدون ما يعتمد على المسافات، مفيد للغات مثل اليابانية.</p>

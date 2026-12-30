@@ -38,10 +38,10 @@ window.VERIFIED=[
   ],
   "group": "rag",
   "e": {
-   "ar": "الـ RAG فيه جزأين: retriever يجيب المعلومات من مستنداتك، و generator (الـ LLM) يكتب الجواب بناءً عليها. ما فيه أي إعادة تدريب للنموذج.",
+   "ar": "الـ RAG فيه جزأين: retriever يجيب المعلومات من مستنداتك، و generator (الـ LLM) يكتب الجواب بناءً عليها. ما فيه أي إعادة training للنموذج.",
    "tip": "RAG = retrieval + generator، وأي خيار فيه retraining أو fine-tune غلط",
    "wrong": {
-    "0": "الـ RAG ما يعيد تدريب النموذج، يضيف المعلومة وقت السؤال بس.",
+    "0": "الـ RAG ما يعيد training النموذج، يضيف المعلومة وقت السؤال بس.",
     "3": "الـ fine-tuning يغيّر الأوزان، والـ RAG ما يلمسها."
    }
   }
@@ -130,7 +130,7 @@ window.VERIFIED=[
   "group": "sysmsg",
   "e": {
    "ar": "الـ system message تحدد دور النموذج وأسلوبه وحدوده قبل ما يبدأ المستخدم. وهي الخيار الوحيد اللي فيه prompt engineering، والباقي يغير النموذج نفسه.",
-   "tip": "السؤال قال prompt، فاستبعد كل شي فيه تدريب أو architecture"
+   "tip": "السؤال قال prompt، فاستبعد كل شي فيه training أو architecture"
   }
  },
  {
@@ -222,11 +222,11 @@ window.VERIFIED=[
   ],
   "group": "transfer",
   "e": {
-   "ar": "الـ transfer learning ياخذ نموذج متدرب على مهمة كبيرة ويكيفه على مهمتك. مناسب لما تكون بياناتك المصنفة قليلة.",
+   "ar": "الـ transfer learning ياخذ نموذج trained على مهمة كبيرة ويكيفه على مهمتك. مناسب لما تكون بياناتك المصنفة قليلة.",
    "tip": "pre-trained + limited data = transfer learning",
    "wrong": {
     "0": "الـ dropout يقلل overfitting، وما ينقل معرفة.",
-    "3": "الـ early stopping يوقف التدريب بدري، وما ينقل معرفة."
+    "3": "الـ early stopping يوقف الـ training بدري، وما ينقل معرفة."
    }
   }
  },
@@ -291,7 +291,7 @@ window.VERIFIED=[
   ],
   "group": "zeroshot",
   "e": {
-   "ar": "الـ zero-shot يصنف لفئات ما شافها في التدريب. النموذج المتدرب مسبقاً يفهم معنى اسم الفئة من الـ embeddings ويقارنه بمعنى النص.",
+   "ar": "الـ zero-shot يصنف لفئات ما شافها في الـ training. النموذج الـ pre-trained يفهم معنى اسم الفئة من الـ embeddings ويقارنه بمعنى النص.",
    "tip": "unseen categories = pre-trained + semantic embeddings",
    "wrong": {
     "1": "بيانات مصنفة لكل فئة عكس فكرة zero-shot."
@@ -337,7 +337,7 @@ window.VERIFIED=[
   ],
   "group": "hf",
   "e": {
-   "ar": "مكتبة HuggingFace Transformers فيها نماذج جاهزة وأدوات تحميلها وتدريبها وتشغيلها.",
+   "ar": "مكتبة HuggingFace Transformers فيها نماذج جاهزة وأدوات تحميلها والـ training وتشغيلها.",
    "tip": "LLM library = Transformers",
    "wrong": {
     "3": "الـ scikit-learn للتعلم الآلي التقليدي."
@@ -648,7 +648,7 @@ window.VERIFIED=[
   ],
   "group": "triton",
   "e": {
-   "ar": "الـ Triton مخصص لتشغيل النماذج في الإنتاج بأداء عالي. الـ NeMo للبناء والتدريب، والـ DeepStream للفيديو.",
+   "ar": "الـ Triton مخصص لتشغيل النماذج في الإنتاج بأداء عالي. الـ NeMo للبناء والـ training، والـ DeepStream للفيديو.",
    "tip": "inference + production = Triton",
    "wrong": {
     "0": "الـ DeepStream لتحليل الفيديو.",
@@ -716,7 +716,7 @@ window.VERIFIED=[
   ],
   "group": "cv",
   "e": {
-   "ar": "الـ cross-validation يقسم بيانات التدريب إلى k أجزاء، وكل مرة يدرب على بعضها ويختبر على الباقي. فيعطيك تقييم حتى لو ما عندك test set.",
+   "ar": "الـ cross-validation يقسم بيانات الـ training إلى k أجزاء، وكل مرة يدرب على بعضها ويختبر على الباقي. فيعطيك تقييم حتى لو ما عندك test set.",
    "tip": "no test data = cross-validation",
    "wrong": {
     "3": "الـ greedy decoding طريقة توليد، مو تقييم."
@@ -860,7 +860,7 @@ window.VERIFIED=[
   ],
   "group": "fewshot",
   "e": {
-   "ar": "الـ few-shot يعني تحط أمثلة قليلة داخل الـ prompt، والنموذج يقلد النمط بدون أي تدريب.",
+   "ar": "الـ few-shot يعني تحط أمثلة قليلة داخل الـ prompt، والنموذج يقلد النمط بدون أي training.",
    "tip": "few-shot = few examples",
    "wrong": {
     "3": "هذا fine-tuning."
@@ -883,7 +883,7 @@ window.VERIFIED=[
   ],
   "group": "eda",
   "e": {
-   "ar": "الـ EDA يخليك تفهم البيانات قبل التدريب: الأنماط، القيم الشاذة، الأخطاء، وتوازن الفئات.",
+   "ar": "الـ EDA يخليك تفهم البيانات قبل الـ training: الأنماط، القيم الشاذة، الأخطاء، وتوازن الفئات.",
    "tip": "EDA = patterns and anomalies"
   }
  },
@@ -927,7 +927,7 @@ window.VERIFIED=[
   ],
   "group": "layernorm",
   "e": {
-   "ar": "الـ layer normalization يخلي مدخلات كل طبقة في مدى ثابت، فالتدريب يصير مستقر حتى مع طبقات كثيرة.",
+   "ar": "الـ layer normalization يخلي مدخلات كل طبقة في مدى ثابت، فالـ training يصير مستقر حتى مع طبقات كثيرة.",
    "tip": "normalization = stabilizes",
    "wrong": {
     "3": "ما يستبدل الـ attention، يشتغل معه."
@@ -1112,7 +1112,7 @@ window.VERIFIED=[
   ],
   "group": "hf",
   "e": {
-   "ar": "مكتبة Transformers تشتغل مباشرة مع PyTorch للتدريب على GPU، وفيه تكامل مع TensorRT لتسريع التشغيل.",
+   "ar": "مكتبة Transformers تشتغل مباشرة مع PyTorch للـ training على GPU، وفيه تكامل مع TensorRT لتسريع التشغيل.",
    "tip": "NVIDIA GPUs = PyTorch + TensorRT",
    "wrong": {
     "2": "التحويل لـ ONNX ممكن، لكنه مو تلقائي ولا هو سبب ملاءمتها للـ fine-tuning."
@@ -1326,7 +1326,7 @@ window.VERIFIED=[
   ],
   "group": "foundation",
   "e": {
-   "ar": "الـ foundation model متدرب على كمية ضخمة من البيانات، وتستخدمه كأساس وتكيفه لمهام كثيرة.",
+   "ar": "الـ foundation model trained على كمية ضخمة من البيانات، وتستخدمه كأساس وتكيفه لمهام كثيرة.",
    "tip": "foundation = أساس لمهام كثيرة (downstream)",
    "wrong": {
     "3": "ورقة Attention تخلت عن RNN والـ convolution أصلاً."
@@ -1901,7 +1901,7 @@ window.VERIFIED=[
    "ar": "الـ ONNX صيغة موحدة لتمثيل النماذج، فتنقل النموذج من PyTorch مثلاً إلى أداة ثانية.",
    "tip": "ONNX = exchange = تمثيل ونقل",
    "wrong": {
-    "1": "ما له علاقة بوقت التدريب.",
+    "1": "ما له علاقة بوقت الـ training.",
     "2": "ما يضغط النموذج."
    }
   }
@@ -1951,7 +1951,7 @@ window.VERIFIED=[
    "tip": "Triton = dynamic batching",
    "wrong": {
     "0": "الـ quantization أقرب لـ TensorRT.",
-    "2": "الـ gradient clipping للتدريب، والـ Triton ما يدرب.",
+    "2": "الـ gradient clipping للـ training، والـ Triton ما يدرب.",
     "3": "الـ pruning تصغير للنموذج، مو شغل السيرفر."
    }
   }
@@ -1997,8 +1997,8 @@ window.VERIFIED=[
    "ar": "الـ TensorRT يدمج الطبقات (layer fusion) عشان عمليات أقل، ويدعم multi-stream execution لمعالجة أكثر من مدخل بالتوازي.",
    "tip": "TensorRT = fusion + multi-stream + precision",
    "wrong": {
-    "0": "الـ data augmentation قبل التدريب.",
-    "1": "الـ learning rate للتدريب بس.",
+    "0": "الـ data augmentation قبل الـ training.",
+    "1": "الـ learning rate للـ training بس.",
     "4": "الـ residual connections جزء من بنية النموذج."
    }
   }

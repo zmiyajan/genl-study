@@ -204,10 +204,9 @@ function reference(){
 function sheet(){
  return `<article class="narrow prose"><div class="row"><h1>${L(`الخلاصة`,`Summary`)}</h1><div class="row">${link(hidden.final,'final')}${link(L('بطاقات المراجعة','Flashcards'),'cards')}${button(L('طباعة','Print'),'print')}</div></div>${lessons.map(l=>`<section><h3>${topics[l.topic]}</h3>${points(l)}</section>`).join('')}</article>`;
 }
-const groups3=[
+const finalGroups=[
  [L('الأهم','Most important'),L('تكررت في 8 بنوك أو أكثر، أو في 5 بنوك وذكر موضوعها ناس اختبروا. لو وقتك قصير ابدأ وخلص هنا.','Repeated in 8 or more banks, or in 5 with a topic that test-takers reported. If time is short, start and finish here.')],
- [L('مكررة كمان','Also repeated'),L('تكررت أقل، وفيها أسئلة مواقف وتفريق بين الأدوات.','Repeated less often, with scenarios and choices between tools.')],
- [L('أساسيات سريعة','Quick basics'),L('مكررة بس سهلة. مرّ عليها مرة وحدة.','Repeated but easy. One quick pass is enough.')]
+ [L('مكررة كمان','Also repeated'),L('تكررت أقل، وفيها أسئلة مواقف وتفريق بين الأدوات.','Repeated less often, with scenarios and choices between tools.')]
 ];
 // The answer stays hidden until opened, so each row is a small memory test.
 function finalRow([id,banks,reports],n){
@@ -216,9 +215,9 @@ function finalRow([id,banks,reports],n){
  <div class="ans">${q.correct.map(i=>`<p class="en right-line" dir="ltr" lang="en">✓ ${e(q.options[i])}</p>`).join('')}<p>${e(x.ar||c?.ar)}</p>${x.tip?`<p class="tip">${e(x.tip)}</p>`:''}${q.note?`<p class="notice">${e(q.note)}</p>`:''}${c?link(L('افتح المفهوم','Open the concept'),'ref/'+c.id,''):''}</div></details></li>`;
 }
 function finalPage(){
- return `<div class="narrow final"><h1>${hidden.final}</h1><p>${L(`جمعنا 21 بنك أسئلة: ملفاتك الاثنين و19 بنك عام من GitHub، وطلعنا الأفكار اللي تتكرر بينها. جاوب في بالك، وبعدها افتح السؤال وتأكد.`,`We compared 21 question banks: your two files and 19 public ones from GitHub, and kept the ideas they repeat. Answer in your head, then open the question to check.`)}</p>
+ return `<div class="narrow final"><h1>${hidden.final}</h1><p>${L(`جمعنا 21 بنك أسئلة: ملفاتك الاثنين و19 بنك عام من GitHub، واخترنا أهم الأفكار اللي تتكرر بينها، بدون السهل والمتشابه. جاوب في بالك، وبعدها افتح السؤال وتأكد.`,`We compared 21 question banks: your two files and 19 public ones from GitHub, and kept the most useful ideas they repeat, without the easy or overlapping ones. Answer in your head, then open the question to check.`)}</p>
  <p class="muted">${L(`التكرار يعني إن الفكرة مهمة، وما يضمن إنها تجي في الاختبار. الأسئلة من ملفاتك وموقعك، والناقص انكتب له سؤال جديد.`,`Repetition means an idea matters. It does not guarantee it will be in the exam. The questions come from your files and this site, with new ones written for the gaps.`)}</p>
- ${groups3.map(([t,d],g)=>{const rows=final.filter(r=>r[3]===g),k=rows.filter(r=>mastered(byId[r[0]])).length;
+ ${finalGroups.map(([t,d],g)=>{const rows=final.filter(r=>r[3]===g),k=rows.filter(r=>mastered(byId[r[0]])).length;
   return `<section><h2>${t}</h2><p class="muted">${d}</p>${metric(L('جاوبت صح','Answered right'),k,rows.length)}<div class="actions">${link(L(`اختبرني في 20 منها`,`Test me on 20 of them`),'drill/'+g,'btn primary')}</div><ol class="flist">${rows.map((r,i)=>finalRow(r,i+1)).join('')}</ol></section>`}).join('')}</div>`;
 }
 // Twenty at a time: new and missed ones first, most repeated first.
@@ -291,7 +290,7 @@ function practiceEnd(){
 function practice(){
  const {q,seq,a,show,pos,list}=session;
  const errors=page==='errors',retry=part==='retry',drill=page==='drill',quiz=page==='quiz'||drill;
- const check=page==='check',title=check?L('جاوب من ذاكرتك','Answer from memory'):errors?L('أخطائي','Mistakes'):retry?L('أسئلة غلطت فيها','Questions you missed'):drill?hidden.drill+': '+groups3[part][0]:quiz?(topics[part]?L('أسئلة ','Quiz: ')+topics[part]:L('اختبر نفسك','Test yourself')):L('تدريب','Practice');
+ const check=page==='check',title=check?L('جاوب من ذاكرتك','Answer from memory'):errors?L('أخطائي','Mistakes'):retry?L('أسئلة غلطت فيها','Questions you missed'):drill?hidden.drill+': '+finalGroups[part][0]:quiz?(topics[part]?L('أسئلة ','Quiz: ')+topics[part]:L('اختبر نفسك','Test yourself')):L('تدريب','Practice');
  const intro=errors?empty(L('جاوب السؤال صح مرتين ورا بعض ويطلع من القائمة. باقي ','Answer a question right twice in a row and it leaves the list. Left: ')+mistakes().length+L(' سؤال.','.')):retry?`<p>${link(L('ارجع للنتيجة','Back to the result'),'exam','')}</p>`:quiz||check?'':
  `<div class="filters">${select('topic',L('الموضوع','Topic'),{'':L('كل المواضيع','All topics'),...topics})}${select('source',L('المصدر','Source'),{'':L('كل المصادر','All sources'),...sources})}${select('status',L('الحالة','Status'),{all:L('الكل','All'),new:L('جديد','New'),wrong:L('غلطت فيه','Missed')})}${select('count',L('عدد الأسئلة','Number of questions'),{5:5,10:10,20:20,35:35,50:50,0:L('الكل','All')})}</div>`;
  return `<div class="narrow"><h1>${title}</h1>${intro}<div class="space">
@@ -400,7 +399,7 @@ function route(){
   history.replaceState(null,'','#home'); // a reload must not import again
  }
  if(page==='lessons'&&Object.hasOwn(topics,part))page='learn'; // old links
- if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||['learn','check'].includes(page)&&!Object.hasOwn(topics,part)||page==='ref'&&!concepts.some(c=>c.id===part)||page==='drill'&&!['0','1','2'].includes(part))page='home';
+ if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||['learn','check'].includes(page)&&!Object.hasOwn(topics,part)||page==='ref'&&!concepts.some(c=>c.id===part)||page==='drill'&&!['0','1'].includes(part))page='home';
  if(page==='exam'||!state.exam)$('#timeout').hidden=true;
  document.title=(pages[page]||hidden[page])+' | NCA-GENL';
  $('nav').innerHTML=Object.entries(pages).map(([p,t])=>`<a href="#${p}" ${(page===p||p==='lessons'&&['learn','check','ref','quiz'].includes(page)||p==='sheet'&&['cards','final','drill'].includes(page))?'aria-current="page"':''}>${t}</a>`).join('');

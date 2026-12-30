@@ -12,11 +12,13 @@ const domains=[
 ];
 const pages={home:L('الرئيسية','Home'),lessons:L('الدروس','Lessons'),practice:L('تدريب','Practice'),exam:L('محاكاة','Exam'),errors:L('أخطائي','Mistakes'),sheet:L('الخلاصة','Summary')};
 const hidden={learn:L('درس','Lesson'),check:L('اختبر نفسك','Test yourself'),ref:L('مرجع','Reference'),quiz:L('أسئلة الدرس','Lesson quiz'),cards:L('بطاقات','Cards'),move:L('نقل التقدم','Move progress'),final:L('المراجعة النهائية','Final review'),drill:L('المراجعة النهائية','Final review')}; // reachable, but not in the menu
-const sources={bank200:L('بنك 200','200 bank'),verified95:L('ملف 95','95 file'),predicted:L('متوقعة','Predicted'),repeated:L('مكررة في البنوك','Repeated in banks')};
+const sources={bank200:L('بنك 200','200 bank'),verified95:L('ملف 95','95 file'),predicted:L('متوقعة','Predicted'),repeated:L('أسئلة جديدة','New questions')};
 const questions=[...window.BANK||[],...window.VERIFIED||[],...window.PREDICTED||[]];
 const byId=Object.fromEntries(questions.map(q=>[q.id,q]));
 // Final review: what the practice banks repeat. Each row: question id, banks, exam reports, group.
 const final=(window.FINAL||[]).filter(r=>byId[r[0]]),finalOf=g=>final.filter(r=>r[3]===+g).map(r=>byId[r[0]]);
+// Repeated ideas without the easy group: practice, lesson quizzes and the mock exam favor these.
+const core=new Set(final.filter(r=>r[3]<2).map(r=>r[0]));
 const lessons=order12.flatMap(t=>(window.LESSONS||[]).filter(l=>l.topic===t)),cards=window.FLASHCARDS||[];
 const concepts=window.CONCEPTS||[];
 const conceptOf={};
@@ -72,8 +74,8 @@ function draw(size,pool=questions){
  const quotas=domains.map(d=>Math.floor(size*d[1]/100));
  const rest=size-quotas.reduce((a,b)=>a+b,0);
  domains.map((d,i)=>[i,size*d[1]%100]).sort((a,b)=>b[1]-a[1]).slice(0,rest).forEach(([i])=>quotas[i]++);
- // Exam-style sources come first most of the time; the easier 200 bank fills in.
- const rank=new Map(pool.map(q=>[q.id,Math.random()+(q.src==='bank200'&&Math.random()>.2?1:0)]));
+ // Repeated ideas come first most of the time; the other questions fill in.
+ const rank=new Map(pool.map(q=>[q.id,Math.random()+(!core.has(q.id)&&Math.random()>.15?1:0)]));
  const buckets=domains.map((_,i)=>pool.filter(q=>domain(q)===i).sort((a,b)=>rank.get(a.id)-rank.get(b.id)));
  const slots=quotas.flatMap((n,i)=>Array(n).fill(i));
  // Match each domain slot to a unique group, moving prior picks if needed.
@@ -204,9 +206,10 @@ function reference(){
 function sheet(){
  return `<article class="narrow prose"><div class="row"><h1>${L(`الخلاصة`,`Summary`)}</h1><div class="row">${link(hidden.final,'final')}${link(L('بطاقات المراجعة','Flashcards'),'cards')}${button(L('طباعة','Print'),'print')}</div></div>${lessons.map(l=>`<section><h3>${topics[l.topic]}</h3>${points(l)}</section>`).join('')}</article>`;
 }
-const finalGroups=[
+const groups3=[
  [L('الأهم','Most important'),L('تكررت في 8 بنوك أو أكثر، أو في 5 بنوك وذكر موضوعها ناس اختبروا. لو وقتك قصير ابدأ وخلص هنا.','Repeated in 8 or more banks, or in 5 with a topic that test-takers reported. If time is short, start and finish here.')],
- [L('مكررة كمان','Also repeated'),L('تكررت أقل، وفيها أسئلة مواقف وتفريق بين الأدوات.','Repeated less often, with scenarios and choices between tools.')]
+ [L('مكررة كمان','Also repeated'),L('تكررت أقل، وفيها أسئلة مواقف وتفريق بين الأدوات.','Repeated less often, with scenarios and choices between tools.')],
+ [L('أساسيات سريعة','Quick basics'),L('مكررة بس سهلة. مرّ عليها مرة وحدة.','Repeated but easy. One quick pass is enough.')]
 ];
 // The answer stays hidden until opened, so each row is a small memory test.
 function finalRow([id,banks,reports],n){
@@ -215,9 +218,9 @@ function finalRow([id,banks,reports],n){
  <div class="ans">${q.correct.map(i=>`<p class="en right-line" dir="ltr" lang="en">✓ ${e(q.options[i])}</p>`).join('')}<p>${e(x.ar||c?.ar)}</p>${x.tip?`<p class="tip">${e(x.tip)}</p>`:''}${q.note?`<p class="notice">${e(q.note)}</p>`:''}${c?link(L('افتح المفهوم','Open the concept'),'ref/'+c.id,''):''}</div></details></li>`;
 }
 function finalPage(){
- return `<div class="narrow final"><h1>${hidden.final}</h1><p>${L(`جمعنا 21 بنك أسئلة: ملفاتك الاثنين و19 بنك عام من GitHub، واخترنا أهم الأفكار اللي تتكرر بينها، بدون السهل والمتشابه. جاوب في بالك، وبعدها افتح السؤال وتأكد.`,`We compared 21 question banks: your two files and 19 public ones from GitHub, and kept the most useful ideas they repeat, without the easy or overlapping ones. Answer in your head, then open the question to check.`)}</p>
+ return `<div class="narrow final"><h1>${hidden.final}</h1><p>${L(`جمعنا 21 بنك أسئلة: ملفاتك الاثنين و19 بنك عام من GitHub، وطلعنا الأفكار اللي تتكرر بينها. جاوب في بالك، وبعدها افتح السؤال وتأكد.`,`We compared 21 question banks: your two files and 19 public ones from GitHub, and kept the ideas they repeat. Answer in your head, then open the question to check.`)}</p>
  <p class="muted">${L(`التكرار يعني إن الفكرة مهمة، وما يضمن إنها تجي في الاختبار. الأسئلة من ملفاتك وموقعك، والناقص انكتب له سؤال جديد.`,`Repetition means an idea matters. It does not guarantee it will be in the exam. The questions come from your files and this site, with new ones written for the gaps.`)}</p>
- ${finalGroups.map(([t,d],g)=>{const rows=final.filter(r=>r[3]===g),k=rows.filter(r=>mastered(byId[r[0]])).length;
+ ${groups3.map(([t,d],g)=>{const rows=final.filter(r=>r[3]===g),k=rows.filter(r=>mastered(byId[r[0]])).length;
   return `<section><h2>${t}</h2><p class="muted">${d}</p>${metric(L('جاوبت صح','Answered right'),k,rows.length)}<div class="actions">${link(L(`اختبرني في 20 منها`,`Test me on 20 of them`),'drill/'+g,'btn primary')}</div><ol class="flist">${rows.map((r,i)=>finalRow(r,i+1)).join('')}</ol></section>`}).join('')}</div>`;
 }
 // Twenty at a time: new and missed ones first, most repeated first.
@@ -260,13 +263,13 @@ function select(name,label,items){
 // Ten questions for a lesson: never-seen and missed ones first, no near-duplicates.
 function quizList(){
  if(conceptOf&&!topics[part])return concepts.find(c=>c.id===part)?.qs.map(id=>byId[id])||[];
- const groups=new Set(),rank=q=>state.history[q.id]?.wrong?0:!state.history[q.id]?1:2;
+ const groups=new Set(),rank=q=>state.history[q.id]?.wrong?0:!state.history[q.id]?(core.has(q.id)?1:2):3;
  return shuffle(questions.filter(q=>q.topic===part)).sort((a,b)=>rank(a)-rank(b)).filter(q=>{const g=q.group||q.id;return !groups.has(g)&&groups.add(g)}).slice(0,10);
 }
 function startPractice(){
  const f=filters;
  const list=page==='check'?checkList(part):page==='quiz'?quizList():page==='drill'?drillList():page==='errors'?mistakes():part==='retry'?failed():questions.filter(q=>
- (!f.topic||q.topic===f.topic)&&(!f.source||q.src===f.source)&&
+ (!f.topic||q.topic===f.topic)&&(!f.source||(f.source==='core'?core.has(q.id):q.src===f.source))&&
  (f.status==='all'||(f.status==='new'?!state.history[q.id]:state.history[q.id]?.wrong)));
  session={list:shuffle(list).slice(0,page==='practice'&&part!=='retry'&&+f.count||list.length),pos:0,score:0,results:[]};
  prepare();
@@ -290,9 +293,9 @@ function practiceEnd(){
 function practice(){
  const {q,seq,a,show,pos,list}=session;
  const errors=page==='errors',retry=part==='retry',drill=page==='drill',quiz=page==='quiz'||drill;
- const check=page==='check',title=check?L('جاوب من ذاكرتك','Answer from memory'):errors?L('أخطائي','Mistakes'):retry?L('أسئلة غلطت فيها','Questions you missed'):drill?hidden.drill+': '+finalGroups[part][0]:quiz?(topics[part]?L('أسئلة ','Quiz: ')+topics[part]:L('اختبر نفسك','Test yourself')):L('تدريب','Practice');
+ const check=page==='check',title=check?L('جاوب من ذاكرتك','Answer from memory'):errors?L('أخطائي','Mistakes'):retry?L('أسئلة غلطت فيها','Questions you missed'):drill?hidden.drill+': '+groups3[part][0]:quiz?(topics[part]?L('أسئلة ','Quiz: ')+topics[part]:L('اختبر نفسك','Test yourself')):L('تدريب','Practice');
  const intro=errors?empty(L('جاوب السؤال صح مرتين ورا بعض ويطلع من القائمة. باقي ','Answer a question right twice in a row and it leaves the list. Left: ')+mistakes().length+L(' سؤال.','.')):retry?`<p>${link(L('ارجع للنتيجة','Back to the result'),'exam','')}</p>`:quiz||check?'':
- `<div class="filters">${select('topic',L('الموضوع','Topic'),{'':L('كل المواضيع','All topics'),...topics})}${select('source',L('المصدر','Source'),{'':L('كل المصادر','All sources'),...sources})}${select('status',L('الحالة','Status'),{all:L('الكل','All'),new:L('جديد','New'),wrong:L('غلطت فيه','Missed')})}${select('count',L('عدد الأسئلة','Number of questions'),{5:5,10:10,20:20,35:35,50:50,0:L('الكل','All')})}</div>`;
+ `<div class="filters">${select('topic',L('الموضوع','Topic'),{'':L('كل المواضيع','All topics'),...topics})}${select('source',L('المصدر','Source'),{core:L('المكررة بس','Repeated only'),'':L('كل المصادر','All sources'),...sources})}${select('status',L('الحالة','Status'),{all:L('الكل','All'),new:L('جديد','New'),wrong:L('غلطت فيه','Missed')})}${select('count',L('عدد الأسئلة','Number of questions'),{5:5,10:10,20:20,35:35,50:50,0:L('الكل','All')})}</div>`;
  return `<div class="narrow"><h1>${title}</h1>${intro}<div class="space">
  ${q?`<div class="row"><small>${L(`السؤال ${pos+1} من ${list.length}`,`Question ${pos+1} of ${list.length}`)}</small></div>
  ${track(percent(pos+Number(show),list.length),'full')}${questionHTML(q,seq,a,show)}
@@ -399,12 +402,12 @@ function route(){
   history.replaceState(null,'','#home'); // a reload must not import again
  }
  if(page==='lessons'&&Object.hasOwn(topics,part))page='learn'; // old links
- if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||['learn','check'].includes(page)&&!Object.hasOwn(topics,part)||page==='ref'&&!concepts.some(c=>c.id===part)||page==='drill'&&!['0','1'].includes(part))page='home';
+ if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||['learn','check'].includes(page)&&!Object.hasOwn(topics,part)||page==='ref'&&!concepts.some(c=>c.id===part)||page==='drill'&&!['0','1','2'].includes(part))page='home';
  if(page==='exam'||!state.exam)$('#timeout').hidden=true;
  document.title=(pages[page]||hidden[page])+' | NCA-GENL';
  $('nav').innerHTML=Object.entries(pages).map(([p,t])=>`<a href="#${p}" ${(page===p||p==='lessons'&&['learn','check','ref','quiz'].includes(page)||p==='sheet'&&['cards','final','drill'].includes(page))?'aria-current="page"':''}>${t}</a>`).join('');
  $('nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
- filters={topic:Object.hasOwn(topics,part)?part:'',source:part==='file95'?'verified95':'',status:'all',count:'20'};
+ filters={topic:Object.hasOwn(topics,part)?part:'',source:part==='file95'?'verified95':page==='practice'?'core':'',status:'all',count:'20'};
  if(['practice','errors','quiz','check','drill'].includes(page)){
   startPractice();
   if(page==='check'&&!session.q){location.replace('#learn/'+part);return}
@@ -473,7 +476,7 @@ main.onclick=ev=>{
 document.addEventListener('keydown',ev=>{
  if(ev.repeat||ev.altKey||ev.ctrlKey||ev.metaKey||ev.target.closest('select,input,a,summary'))return;
  const activeExam=page==='exam'&&state.exam&&!state.exam.done;
- const training=['practice','errors','quiz','check'].includes(page)&&session?.q;
+ const training=['practice','errors','quiz','check','drill'].includes(page)&&session?.q;
  if(!activeExam&&!training)return;
  const opts=main.querySelectorAll('.option');
  if(!opts.length)return;

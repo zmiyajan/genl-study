@@ -35,6 +35,19 @@ let state=fresh();
 function storageWarning(){$('#warning').textContent='تعذّر حفظ التقدم على هذا الجهاز. أبقِ الصفحة مفتوحة.'}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{storageWarning()}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{storageWarning()}}
+// White by default; the choice is kept apart from study progress.
+function showTheme(){
+ const dark=document.documentElement.dataset.theme==='dark',label=dark?'الوضع الفاتح':'الوضع الداكن';
+ $('#theme').setAttribute('aria-label',label);$('#theme').title=label;
+ $('#theme').innerHTML=`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>':'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>'}</svg>`;
+}
+$('#theme').onclick=()=>{
+ const root=document.documentElement;
+ if(root.dataset.theme==='dark')delete root.dataset.theme;else root.dataset.theme='dark';
+ try{localStorage.setItem('nca-genl-theme',root.dataset.theme||'light')}catch{storageWarning()}
+ showTheme();
+};
+showTheme();
 $('#reset').onclick=()=>{
  if(!confirm('تمسح كل التقدم والنتائج والاختبار الجاري؟'))return;
  state=fresh();save();location.hash='home';route();

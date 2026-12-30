@@ -11,7 +11,7 @@ const domains=[
  ['Trustworthy AI',10,['ethics','alignment']]
 ];
 const pages={home:'الرئيسية',lessons:'الدروس',practice:'تدريب',exam:'محاكاة',errors:'أخطائي',sheet:'الخلاصة'};
-const hidden={learn:'درس',quiz:'أسئلة الدرس',cards:'بطاقات'}; // reachable, but not in the menu
+const hidden={learn:'درس',quiz:'أسئلة الدرس',cards:'بطاقات',move:'نقل التقدم'}; // reachable, but not in the menu
 const sources={bank200:'بنك 200',verified95:'ملف 95',predicted:'متوقعة'};
 const questions=[...window.BANK||[],...window.VERIFIED||[],...window.PREDICTED||[]];
 const byId=Object.fromEntries(questions.map(q=>[q.id,q]));
@@ -99,7 +99,8 @@ function pathRow(n,title,path,info,pct,finished,current){
 }
 function home(){
  const step=nextStep(),wrong=mistakes().length;
- return `<div class="narrow"><section class="now"><h1>${step.title}</h1><p>${step.note}</p>${link(step.button,step.path,'btn primary big')}</section>
+ const moved=transfer.done;transfer.done=null;
+ return `<div class="narrow">${moved===null?'':`<p class="moved" role="status">${moved?'✓ وصل تقدمك من الجهاز الثاني.':'الرابط ناقص أو غلط، وتقدمك هنا ما تغيّر. انسخ الرابط كامل وجرّب مرة ثانية.'}</p>`}<section class="now"><h1>${step.title}</h1><p>${step.note}</p>${link(step.button,step.path,'btn primary big')}</section>
  <h2>طريقك للاختبار</h2><p class="muted">امشِ بالترتيب. كل درس: تقرأ المفهوم بالإنجليزي وتحته العربي ومثال، وبعدها 10 أسئلة. اللي تغلط فيه ينحفظ في «أخطائي».</p>
  <ol class="path">${order12.map((t,i)=>{
   const n=seenIn(t),all=ofTopic(t).length,z=state.quiz[t];
@@ -297,7 +298,7 @@ function render(top=false){
  document.body.classList.toggle('in-exam',inExam);
  if(inExam){pomodoro.pause();pomodoro.close()}
  const active=document.activeElement?.dataset.action;
- main.innerHTML=({home,lessons:lessonList,learn,quiz:practice,practice,errors:practice,exam,cards:flashcards,sheet})[page]();
+ main.innerHTML=({home,lessons:lessonList,learn,quiz:practice,practice,errors:practice,exam,cards:flashcards,sheet,move:transfer.page})[page]();
  const toc=$('.toc'),here=$('.toc .here');
  if(here)toc.scrollTop=here.offsetTop-toc.offsetTop-120;
  if(top){main.focus({preventScroll:true});window.scrollTo(0,0)}
@@ -305,6 +306,10 @@ function render(top=false){
 }
 function route(){
  [page,part,sub]=location.hash.slice(1).split('/');
+ if(page==='import'){
+  transfer.done=transfer.unpack(part||'');page='home';
+  history.replaceState(null,'','#home'); // a reload must not import again
+ }
  if(page==='lessons'&&Object.hasOwn(topics,part))page='learn'; // old links
  if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||page==='learn'&&!Object.hasOwn(topics,part))page='home';
  if(page==='exam'||!state.exam)$('#timeout').hidden=true;
@@ -324,12 +329,13 @@ main.onchange=ev=>{
   render();main.querySelector(`[data-filter="${el.dataset.filter}"]`).focus({preventScroll:true});
  }
 };
-main.oninput=ev=>{if(ev.target.matches('.search')){query=ev.target.value;$('#found').innerHTML=found()}};
+main.oninput=ev=>{if(ev.target.matches('.search:not(#paste)')){query=ev.target.value;$('#found').innerHTML=found()}};
 function action(value){
  const [type,arg]=value.split('/'),i=Number(arg),ex=state.exam;
  if(page==='exam'&&ex&&!ex.done&&Date.now()>=ex.end){finish(true);return}
  const item=ex?.items[ex.pos];
  switch(type){
+ case 'share':case 'copy':case 'paste':transfer.act(type);return;
  case 'print':window.print();return;
  case 'understood':{
   const at=state.at[part]||0,c=ofTopic(part)[at];

@@ -38,21 +38,21 @@ const transfer=(()=>{
  let message='';
  function page(){
   const qr=qrcode(0,'L');qr.addData(url());qr.make();
-  return `<div class="narrow"><h1>انقل تقدمك لجهاز ثاني</h1><p>سوِّها كل مرة تبدّل الجهاز، من الجهاز اللي ذاكرت فيه آخر مرة.</p>
-  <div class="move-ways"><section><h2>للجوال</h2><p>افتح كاميرا الجوال ووجّهها على الكود.</p><div class="qr">${qr.createSvgTag({cellSize:4,margin:16,scalable:true})}</div></section>
-  <section><h2>للماك أو أي جهاز</h2><p>أرسل الرابط لنفسك وافتحه في الجهاز الثاني.</p><div class="actions">${navigator.share?button('أرسل الرابط','share','primary'):''}${button('انسخ الرابط','copy',navigator.share?'':'primary')}</div>
-  <h2 class="space">وصلك رابط؟</h2><p>لو حاط الموقع على شاشة الجوال الرئيسية، الصق الرابط هنا من داخله.</p><input class="search en" id="paste" aria-label="رابط التقدم" placeholder="${SITE}#import/…" autocomplete="off"><div class="actions">${button('حدّث تقدمي','paste')}</div>
+  return `<div class="narrow"><h1>${L(`انقل تقدمك لجهاز ثاني`,`Move your progress to another device`)}</h1><p>${L(`سوِّها كل مرة تبدّل الجهاز، من الجهاز اللي ذاكرت فيه آخر مرة.`,`Do this each time you switch, starting from the device you studied on last.`)}</p>
+  <div class="move-ways"><section><h2>${L(`للجوال`,`To your phone`)}</h2><p>${L(`افتح كاميرا الجوال ووجّهها على الكود.`,`Open the phone camera and point it at the code.`)}</p><div class="qr">${qr.createSvgTag({cellSize:4,margin:16,scalable:true})}</div></section>
+  <section><h2>${L(`للماك أو أي جهاز`,`To a Mac or any device`)}</h2><p>${L(`أرسل الرابط لنفسك وافتحه في الجهاز الثاني.`,`Send yourself the link and open it on the other device.`)}</p><div class="actions">${navigator.share?button(L('أرسل الرابط','Send the link'),'share','primary'):''}${button(L('انسخ الرابط','Copy the link'),'copy',navigator.share?'':'primary')}</div>
+  <h2 class="space">${L(`وصلك رابط؟`,`Got a link?`)}</h2><p>${L(`لو حاط الموقع على شاشة الجوال الرئيسية، الصق الرابط هنا من داخله.`,`If the site is on your phone's home screen, paste the link here from inside it.`)}</p><input class="search en" id="paste" aria-label="${L(`رابط التقدم`,`Progress link`)}" placeholder="${SITE}#import/…" autocomplete="off"><div class="actions">${button(L('حدّث تقدمي','Update my progress'),'paste')}</div>
   <p class="tip" role="status">${message}</p></section></div>
-  <p class="muted">ينتقل: الدروس والأسئلة والأخطاء والبطاقات ونتيجة المحاكاة. المحاكاة اللي ما خلصت تبقى في جهازها.</p></div>`;
+  <p class="muted">${L(`ينتقل: الدروس والأسئلة والأخطاء والبطاقات ونتيجة المحاكاة. المحاكاة اللي ما خلصت تبقى في جهازها.`,`What moves: lessons, questions, mistakes, cards and the mock exam score. An unfinished mock exam stays on its device.`)}</p></div>`;
  }
  function say(text){message=text;render();message=''}
  async function act(type){
-  if(type==='share'){try{await navigator.share({title:'تقدمي في المذاكرة',url:url()})}catch(err){if(err.name!=='AbortError')say('ما انفتحت المشاركة. جرّب «انسخ الرابط».')}}
-  if(type==='copy'){try{await navigator.clipboard.writeText(url());say('تم النسخ. افتح الرابط في الجهاز الثاني.')}catch{$('#paste').value=url();$('#paste').select()}}
+  if(type==='share'){try{await navigator.share({title:L('تقدمي في المذاكرة','My study progress'),url:url()})}catch(err){if(err.name!=='AbortError')say(L('ما انفتحت المشاركة. جرّب «انسخ الرابط».','Sharing did not open. Try "Copy the link".'))}}
+  if(type==='copy'){try{await navigator.clipboard.writeText(url());say(L('تم النسخ. افتح الرابط في الجهاز الثاني.','Copied. Open the link on the other device.'))}catch{$('#paste').value=url();$('#paste').select()}}
   if(type==='paste'){
    const code=$('#paste').value.trim().split('#import/').pop();
    if(!code)return;
-   if(unpack(code)){transfer.done=true;location.hash='home'}else say('الرابط ناقص أو غلط. انسخه كامل وجرّب مرة ثانية.');
+   if(unpack(code)){transfer.done=true;location.hash='home'}else say(L('الرابط ناقص أو غلط. انسخه كامل وجرّب مرة ثانية.','The link is incomplete or wrong. Copy all of it and try again.'));
   }
  }
  return {page,act,unpack,pack,done:null};

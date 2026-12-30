@@ -12,7 +12,7 @@ const figures=(()=>{
   stack:rows=>`<div class="f-stack">${rows.map(r=>box(r,'f-box')).join('')}</div>`,
   chips:items=>`<div class="f-chips">${items.map(r=>box(r,'f-chip')).join('')}</div>`,
   math:rows=>`<div class="f-math">${esc(rows.join('|')).replace(/\^\{(.+?)\}/g,'<sup>$1</sup>')}</div>`,
-  vs:cols=>`<div class="f-vs">${cols.map(c=>{const p=titled(c);return `<div class="${p.hot?'hot':''}"><b>${esc(p.title)}</b>${p.rest.split(';').filter(Boolean).map(l=>`<span${rtl(l)}>${esc(l.trim())}</span>`).join('')}</div>`}).join('')}</div>`,
+  vs:cols=>`<div class="f-vs">${cols.map(c=>{const p=titled(c);return `<div class="${p.hot?'hot':''}"${rtl(cols.join())}><b>${esc(p.title)}</b>${p.rest.split(';').filter(Boolean).map(l=>`<span>${esc(l.trim())}</span>`).join('')}</div>`}).join('')}</div>`,
   tree:([root,...kids])=>`<div class="f-tree"><span class="f-box root">${esc(root)}</span><div>${kids.map(k=>{const p=titled(k);return `<span class="f-box${p.hot?' hot':''}"${rtl(p.text)}>${esc(p.title)}${p.rest?`<small>${esc(p.rest)}</small>`:''}</span>`}).join('')}</div></div>`,
   bars:rows=>`<div class="f-bars">${rows.map(r=>{const m=r.match(/^(.*)=([\d.]+)([*-]?)$/);return `<span>${esc(m[1])}</span><i class="${m[3]==='*'?'hot':m[3]==='-'?'off':''}"><u style="width:${m[2]}%"></u></i>`}).join('')}</div>`,
   grid:([head,...rows])=>{
@@ -85,5 +85,25 @@ const figures=(()=>{
   const [id,...lines]=block.trim().split('\n'),m=MORE['c'+id.trim()]={how:'',use:'',trap:'',figs:[]};
   for(const l of lines){if(l[0]==='+')m.use=l.slice(1);else if(l[0]==='!')m.trap=l.slice(1);else if(l[0]==='=')m.figs.push(l.slice(1));else m.how+=l}
  }
- return {MORE,html:id=>(MORE[id]?.figs||[]).map(draw).join('')};
+ // English mode: same block format; its figure lines replace, in order, the ones that contain Arabic.
+ if(EN)for(const block of (window.EN_MORE||'').split(/^@/m).slice(1)){
+  const [id,...lines]=block.trim().split('\n'),m=MORE['c'+id.trim()],figs=lines.filter(l=>l[0]==='=').map(l=>l.slice(1));
+  m.how=lines.filter(l=>!'+!='.includes(l[0])).join('');
+  m.use=lines.find(l=>l[0]==='+').slice(1);m.trap=lines.find(l=>l[0]==='!').slice(1);
+  m.figs=m.figs.map(s=>{if(!/[\u0600-\u06ff]/.test(s))return s;const en=figs.shift();return en[0]==='#'?s.replace(/#[^|]*$/,en):en}); // "=#text" changes the caption only
+ }
+ // A drawn picture replaces the first diagram of its concept; formulas and tables after it stay.
+ const picture=(svg,caption)=>`<figure class="fig fig-art"><div dir="ltr" lang="en">${svg}</div>${caption?`<figcaption>${esc(caption)}</figcaption>`:''}</figure>`;
+ const ART_TEXT={ // captions that describe the drawn picture rather than the diagram it replaced
+  c8:EN?'Forward runs left to right to the loss, then the gradients come back and the weights are updated':'Forward من اليسار لليمين لين الخطأ، وبعدها نرجع بالـ gradients ونعدّل الأوزان',
+  c28:EN?'The thicker the line, the more attention: it focuses on cat':'كل ما ثخن الخط زاد الانتباه: it تركز على cat',
+  c66:EN?'Top: preparing the documents once. Bottom: what happens for every question':'فوق: تجهيز المستندات مرة وحدة. تحت: اللي يصير مع كل سؤال'
+ };
+ const html=id=>{
+  const figs=MORE[id]?.figs||[],art=window.ART?.[id];
+  if(!art)return figs.map(draw).join('');
+  const at=figs.findIndex(s=>!s.startsWith('math')),last=(figs[at]||'').split('|').at(-1);
+  return picture(art,ART_TEXT[id]||(last[0]==='#'?last.slice(1):''))+figs.filter((s,i)=>i!==at&&!s.startsWith('flow')).map(draw).join('');
+ };
+ return {MORE,html};
 })();

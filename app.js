@@ -11,7 +11,7 @@ const domains=[
  ['Trustworthy AI',10,['ethics','alignment']]
 ];
 const pages={home:'الرئيسية',lessons:'الدروس',practice:'تدريب',exam:'محاكاة',errors:'أخطائي',sheet:'الخلاصة'};
-const hidden={learn:'درس',quiz:'أسئلة الدرس',cards:'بطاقات',move:'نقل التقدم'}; // reachable, but not in the menu
+const hidden={learn:'درس',check:'اختبر نفسك',ref:'مرجع',quiz:'أسئلة الدرس',cards:'بطاقات',move:'نقل التقدم'}; // reachable, but not in the menu
 const sources={bank200:'بنك 200',verified95:'ملف 95',predicted:'متوقعة'};
 const questions=[...window.BANK||[],...window.VERIFIED||[],...window.PREDICTED||[]];
 const byId=Object.fromEntries(questions.map(q=>[q.id,q]));
@@ -30,7 +30,7 @@ const track=(n,cls='')=>`<div class="track ${cls}"><i style="width:${n}%"></i></
 const metric=(name,n,total)=>`<div class="metric"><span><bdi>${e(name)}</bdi></span>${track(percent(n,total))}<b dir="ltr">${n}/${total}</b></div>`;
 const empty=text=>`<p class="muted">${text}</p>`;
 const key='nca-genl-study-v1';
-const fresh=()=>({history:{},known:{},exam:null,seen:{},at:{},quiz:{},mock:null});
+const fresh=()=>({history:{},known:{},exam:null,seen:{},at:{},quiz:{},mock:null,redo:{},mode:'full'});
 let state=fresh();
 function storageWarning(){$('#warning').textContent='تعذّر حفظ التقدم على هذا الجهاز. أبقِ الصفحة مفتوحة.'}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{storageWarning()}
@@ -100,7 +100,7 @@ function nextStep(){
  if(state.exam&&!state.exam.done)return {title:'اختبارك شغال',note:'الوقت يمشي، كمّل من نفس السؤال.',button:'كمّل الاختبار',path:'exam'};
  for(const t of order12){
   const n=seenIn(t),all=ofTopic(t).length;
-  if(n<all)return {topic:t,title:topics[t],note:n?`وقفت عند المفهوم ${Math.min((state.at[t]||0)+1,all)} من ${all}.`:`${all} مفهوم قصير، وبعدها 10 أسئلة عليها.`,button:n?'كمّل الدرس':'ابدأ الدرس',path:'learn/'+t};
+  if(n<all)return {topic:t,title:topics[t],note:n?`وقفت عند المفهوم ${Math.min((state.at[t]||0)+1,all)} من ${all}.`:`${all} مفهوم على جولات قصيرة، وبعدها 10 أسئلة.`,button:n?'كمّل الدرس':'ابدأ الدرس',path:'learn/'+t};
   if(!state.quiz[t])return {topic:t,title:topics[t],note:'خلصت المفاهيم. باقي 10 أسئلة تثبتها.',button:'ابدأ الأسئلة',path:'quiz/'+t};
  }
  if(!state.mock)return {title:'محاكاة الاختبار',note:'خلصت كل الدروس. جرّب 50 سؤال في 60 دقيقة زي الحقيقي.',button:'روح للمحاكاة',path:'exam'};
@@ -114,7 +114,7 @@ function home(){
  const step=nextStep(),wrong=mistakes().length;
  const moved=transfer.done;transfer.done=null;
  return `<div class="narrow">${moved===null?'':`<p class="moved" role="status">${moved?'✓ وصل تقدمك من الجهاز الثاني.':'الرابط ناقص أو غلط، وتقدمك هنا ما تغيّر. انسخ الرابط كامل وجرّب مرة ثانية.'}</p>`}<section class="now"><h1>${step.title}</h1><p>${step.note}</p>${link(step.button,step.path,'btn primary big')}</section>
- <h2>طريقك للاختبار</h2><p class="muted">امشِ بالترتيب. كل درس: تقرأ المفهوم بالإنجليزي وتحته العربي ومثال، وبعدها 10 أسئلة. اللي تغلط فيه ينحفظ في «أخطائي».</p>
+ <h2>طريقك للاختبار</h2><p class="muted">امشِ بالترتيب. تقرأ كم مفهوم، وتنختبر فيها على طول، واللي تغلط فيه يرجع لك بعد شوي.</p>${modeSwitch()}
  <ol class="path">${order12.map((t,i)=>{
   const n=seenIn(t),all=ofTopic(t).length,z=state.quiz[t];
   return pathRow(i+1,topics[t],'learn/'+t,z?`الأسئلة ${z.n} من ${z.of}`:n?`${n} من ${all}`:`${all} مفهوم`,percent(n,all),lessonDone(t)&&z&&z.n/z.of>=.7,step.topic===t);
@@ -126,29 +126,73 @@ function home(){
 const points=l=>`<ul>${(l.key||[]).map(k=>`<li>${e(k)}</li>`).join('')}</ul>`;
 const example=c=>`<div class="example"><b>مثال عشان تتذكر</b><mark>${e(c.ex)}</mark></div>`;
 const term=(c,tag='h2')=>`<${tag} class="term en" lang="en">${e(c.term)}</${tag}>`;
-const conceptHTML=(c,tag)=>`${term(c,tag)}<p class="say-en en" lang="en">${e(c.en)}</p><p class="say-ar">${e(c.ar)}</p>${example(c)}`;
+// Reading a few concepts and then recalling them beats paging through one by one.
+const modes={quick:{name:'سريع',size:5,note:'5 مفاهيم مختصرة، ثم أسئلة عليها'},full:{name:'كامل',size:3,note:'3 مفاهيم برسومات وشرح عميق، ثم أسئلة عليها'}};
+const mode=()=>modes[state.mode]||modes.full;
+const modeSwitch=()=>`<div class="mode"><div role="group" aria-label="طريقة المذاكرة">${Object.entries(modes).map(([m,x])=>button(x.name,'mode/'+m,'',`aria-pressed="${x===mode()}"`)).join('')}</div><small>${mode().note}</small></div>`;
+const docs={c27:'https://arxiv.org/abs/1706.03762',c66:'https://arxiv.org/abs/2005.11401',c87:'https://arxiv.org/abs/2106.09685',c88:'https://arxiv.org/abs/2305.14314',c142:'https://docs.nvidia.com/nemo-framework/user-guide/latest/overview.html',c143:'https://docs.nvidia.com/nemo/curator/latest/',c144:'https://docs.nvidia.com/nemo/guardrails/latest/index.html',c145:'https://docs.nvidia.com/nemo/guardrails/latest/index.html',c146:'https://docs.nvidia.com/tensorrt/index.html',c147:'https://nvidia.github.io/TensorRT-LLM/',c148:'https://docs.nvidia.com/triton-inference-server/',c150:'https://docs.nvidia.com/triton-inference-server/',c151:'https://docs.nvidia.com/triton-inference-server/',c152:'https://docs.nvidia.com/datacenter/tesla/mig-user-guide/',c153:'https://docs.nvidia.com/nim/index.html',c154:'https://docs.nvidia.com/ai-enterprise/',c155:'https://github.com/NVIDIA/Megatron-LM',c156:'https://docs.nvidia.com/cuda/',c157:'https://docs.rapids.ai/',c158:'https://docs.rapids.ai/api/cudf/stable/',c159:'https://docs.rapids.ai/api/cuml/stable/',c160:'https://docs.rapids.ai/api/cugraph/stable/',c162:'https://catalog.ngc.nvidia.com/',c165:'https://onnx.ai/'};
+function deep(c){
+ const m=figures.MORE[c.id];
+ return m?`<dl class="deep"><dt>كيف يشتغل</dt><dd>${e(m.how)}</dd><dt>متى تستخدمه</dt><dd>${e(m.use)}</dd><dt>لا تتلخبط</dt><dd>${e(m.trap)}</dd>${docs[c.id]?`<dt>المصدر</dt><dd><a href="${docs[c.id]}" target="_blank" rel="noopener">افتح المرجع الرسمي</a></dd>`:''}</dl>`:'';
+}
+const brief=(c,tag)=>`${term(c,tag)}<p class="say-en en" lang="en">${e(c.en)}</p><p class="say-ar">${e(c.ar)}</p>`;
+const fullHTML=(c,tag)=>`${brief(c,tag)}${figures.html(c.id)}${example(c)}${deep(c)}`;
+const quickHTML=(c,tag)=>`${brief(c,tag)}${example(c)}<details class="more"><summary>الرسم والشرح العميق</summary>${figures.html(c.id)}${deep(c)}</details>`;
 let query='';
 // English words match from their start, so "lora" does not find "exploratory".
 const starts=(text,w)=>/^[a-z0-9]/.test(w)?text.split(/[^a-z0-9]+/).some(x=>x.startsWith(w.replace(/[^a-z0-9].*/,'')))&&text.includes(w):text.includes(w);
 function found(){
  const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
- if(!words.length)return `<ol class="path">${order12.map((t,i)=>pathRow(i+1,topics[t],'learn/'+t,`${seenIn(t)} من ${ofTopic(t).length}`,percent(seenIn(t),ofTopic(t).length),lessonDone(t)&&state.quiz[t]?.n/state.quiz[t]?.of>=.7,false)).join('')}</ol>`;
- const hits=concepts.map(c=>{const head=c.term.toLowerCase(),all=[head,c.en,c.ar,c.ex].join(' ').toLowerCase();return {c,rank:words.every(w=>starts(head,w))?0:words.every(w=>starts(all,w))?1:2}}).filter(x=>x.rank<2).sort((a,b)=>a.rank-b.rank);
- return hits.length?hits.slice(0,25).map(({c})=>`<section class="found">${conceptHTML(c)}</section>`).join(''):`<p class="space">ما لقيت «${e(query)}». جرّب كلمة إنجليزية وحدة، مثل LoRA.</p>`;
+ if(!words.length)return `<ol class="path">${order12.map((t,i)=>pathRow(i+1,topics[t],'learn/'+t,`${seenIn(t)} من ${ofTopic(t).length}`,percent(seenIn(t),ofTopic(t).length),lessonDone(t)&&state.quiz[t]?.n/state.quiz[t]?.of>=.7,false)).join('')}</ol>
+ <h2 class="space">المرجع</h2><p class="muted">كل المفاهيم برسوماتها وشرحها. ارجع لها أي وقت.</p>${order12.map(t=>`<details><summary><b>${topics[t]}</b></summary><div class="terms">${ofTopic(t).map(c=>`<a href="#ref/${c.id}" lang="en">${e(c.term)}</a>`).join('')}</div></details>`).join('')}`;
+ const hits=concepts.map(c=>{const head=c.term.toLowerCase(),all=[head,c.en,c.ar,c.ex,...Object.values(figures.MORE[c.id]||{}).slice(0,3)].join(' ').toLowerCase();return {c,rank:words.every(w=>starts(head,w))?0:words.every(w=>starts(all,w))?1:2}}).filter(x=>x.rank<2).sort((a,b)=>a.rank-b.rank);
+ return hits.length?hits.slice(0,25).map(({c})=>`<section class="found">${quickHTML(c)}</section>`).join(''):`<p class="space">ما لقيت «${e(query)}». جرّب كلمة إنجليزية وحدة، مثل LoRA.</p>`;
 }
 function lessonList(){
- return `<div class="narrow"><h1>الدروس</h1><input class="search" type="search" aria-label="ابحث عن مفهوم" placeholder="ابحث عن أي مفهوم، مثل NeMo أو BLEU" value="${e(query)}"><div id="found">${found()}</div></div>`;
+ return `<div class="narrow"><h1>الدروس والمرجع</h1><input class="search" type="search" aria-label="ابحث عن مفهوم" placeholder="ابحث عن أي مفهوم، مثل NeMo أو BLEU" value="${e(query)}"><div id="found">${found()}</div></div>`;
+}
+let roundNote='';
+const redoList=t=>(state.redo?.[t]||[]).map(id=>concepts.find(c=>c.id===id)).filter(Boolean);
+const group=t=>{const at=state.at[t]||0;return ofTopic(t).slice(at,at+mode().size)};
+// One question per concept just read, plus up to three that were missed earlier.
+function checkList(t){
+ const now=group(t),used=new Set(),rank=q=>!state.history[q.id]?0:state.history[q.id].wrong?1:2;
+ return [...now,...redoList(t).filter(c=>!now.includes(c)).slice(0,now.length?3:10)].flatMap(c=>{
+  const q=shuffle(c.qs.map(id=>byId[id])).sort((a,b)=>rank(a)-rank(b)).find(x=>!used.has(x.id));
+  if(q)used.add(q.id);
+  return q?[q]:[];
+ });
+}
+function endRound(t,results){
+ for(const c of group(t))state.seen[c.id]=true;
+ state.at[t]=Math.min((state.at[t]||0)+mode().size,ofTopic(t).length);
+ const redo=new Set(state.redo?.[t]||[]);
+ for(const [id,ok] of results)ok?redo.delete(id):redo.add(id);
+ state.redo={...state.redo,[t]:[...redo]};
+ if(results.length){
+  const right=results.filter(r=>r[1]).length,all=results.length;
+  roundNote=`جاوبت ${right} من ${all}. ${right===all?'ممتاز، كمّل.':'اللي غلطت فيه يرجع لك في الجولة الجاية.'}`;
+ }
+ save();
 }
 function learn(){
  const list=ofTopic(part),details=sub==='details',l=lessons.find(x=>x.topic===part);
- const at=Math.min(state.at[part]||0,list.length),c=list[at];
+ const at=Math.min(state.at[part]||0,list.length),now=group(part),quick=mode()===modes.quick;
  const tabs=`<h1>${topics[part]}</h1><div class="tabs"><a href="#learn/${part}" ${details?'':'aria-current="page"'}>المفاهيم</a><a href="#learn/${part}/details" ${details?'aria-current="page"':''}>تفاصيل وجداول</a></div>`;
  if(details)return `<article class="narrow prose">${tabs}${window.DEEP?.[part]||l?.html||empty('ما فيه تفاصيل لهذا الدرس.')}${l?`<h3>أهم النقاط</h3>${points(l)}`:''}<div class="actions">${link('ارجع للمفاهيم','learn/'+part)}</div></article>`;
- const toc=`<aside class="toc" aria-label="مفاهيم الدرس">${list.map((x,i)=>button(e(x.term),'at/'+i,`${state.seen[x.id]?'done':''} ${i===at?'here':''}`)).join('')}</aside>`;
- if(!c)return `<div class="lesson"><div>${tabs}<h2>خلصت مفاهيم الدرس</h2><p>الحين 10 أسئلة عليها. جاوب من ذاكرتك، ولو غلطت يطلع لك الشرح.</p><div class="actions">${link(state.quiz[part]?'أعد الأسئلة':'ابدأ الأسئلة','quiz/'+part,'btn primary big')}${button('ارجع لآخر مفهوم','at/'+(list.length-1))}</div></div>${toc}</div>`;
- return `<div class="lesson"><div>${tabs}<div class="row"><small>المفهوم ${at+1} من ${list.length}</small><a href="#quiz/${c.id}">اختبرني في هذا المفهوم</a></div>${track(percent(at+1,list.length))}
- ${conceptHTML(c)}
- <div class="move">${button('فهمت، التالي','understood','primary')}${button('السابق','at/'+(at-1),'',at?'':'disabled')}</div></div>${toc}</div>`;
+ const note=roundNote?`<p class="moved" role="status">${roundNote}</p>`:'';roundNote='';
+ const toc=`<aside class="toc" aria-label="مفاهيم الدرس">${list.map((x,i)=>button(e(x.term),'at/'+i,`${state.seen[x.id]?'done':''} ${now.includes(x)?'here':''}`)).join('')}</aside>`;
+ if(!now.length){
+  const redo=redoList(part);
+  return `<div class="lesson"><div>${tabs}${note}<h2>خلصت مفاهيم الدرس</h2>${redo.length?`<p>باقي ${redo.length} غلطت فيها. راجعها أول، وبعدها 10 أسئلة على الدرس كله.</p>`:'<p>الحين 10 أسئلة على الدرس كله. جاوب من ذاكرتك، ولو غلطت يطلع لك الشرح.</p>'}<div class="actions">${redo.length?link('راجع اللي غلطت فيه','check/'+part,'btn primary big'):''}${link(state.quiz[part]?'أعد الأسئلة':'ابدأ الأسئلة','quiz/'+part,redo.length?'btn':'btn primary big')}${button('ارجع للمفاهيم','at/0')}</div></div>${toc}</div>`;
+ }
+ return `<div class="lesson"><div>${tabs}${note}${modeSwitch()}<p class="where"><small>${now.length>1?`المفاهيم ${at+1} إلى ${at+now.length}`:`المفهوم ${at+1}`} من ${list.length}</small></p>${track(percent(at,list.length))}
+ ${now.map(c=>`<section class="concept ${quick?'quick':''}">${quick?quickHTML(c):fullHTML(c)}</section>`).join('')}
+ <div class="move">${link('قريتها، اختبرني','check/'+part,'btn primary')}${button('تخطّى','skip')}${at?button('السابق','at/'+Math.max(0,at-mode().size)):''}</div></div>${toc}</div>`;
+}
+function reference(){
+ const c=concepts.find(x=>x.id===part),list=ofTopic(c.topic),i=list.indexOf(c);
+ return `<div class="narrow"><p><a href="#lessons">الدروس والمرجع</a></p>${fullHTML(c,'h1')}<div class="actions">${link('اختبرني فيه','quiz/'+c.id,'btn primary')}${i?link('السابق','ref/'+list[i-1].id):''}${list[i+1]?link('التالي','ref/'+list[i+1].id):''}</div></div>`;
 }
 function sheet(){
  return `<article class="narrow prose"><div class="row"><h1>الخلاصة</h1><div class="row">${link('بطاقات المراجعة','cards')}${button('طباعة','print')}</div></div>${lessons.map(l=>`<section><h3>${topics[l.topic]}</h3>${points(l)}</section>`).join('')}</article>`;
@@ -171,9 +215,10 @@ function feedback(q,a){
  ${q.note?`<p class="notice">${e(q.note)}</p>`:''}
  ${c?`${term(c,'h4')}<p class="say-en en" lang="en">${e(c.en)}</p>`:''}
  <p class="say-ar">${e(x.ar||c?.ar)}</p>
- ${c?example(c):''}
+ ${c?figures.html(c.id)+example(c):''}
  ${x.tip?`<p class="tip">في الاختبار: ${e(x.tip)}</p>`:''}
- ${wrong.length?`<div class="why"><h3>ليش الباقي غلط؟</h3><dl>${wrong.map(w=>`<dt class="en ${w.mine?'mine':''}" lang="en">${w.mine?'✗ ':''}${e(w.o)}</dt><dd>${e(w.why)}</dd>`).join('')}</dl></div>`:''}</div>`;
+ ${wrong.length?`<div class="why"><h3>ليش الباقي غلط؟</h3><dl>${wrong.map(w=>`<dt class="en ${w.mine?'mine':''}" lang="en">${w.mine?'✗ ':''}${e(w.o)}</dt><dd>${e(w.why)}</dd>`).join('')}</dl></div>`:''}
+ ${c?`<details class="more"><summary>اشرح لي المفهوم أكثر</summary>${deep(c)}</details>`:''}</div>`;
 }
 function choose(q,a,i){
  if(a.includes(i))return a.filter(v=>v!==i);
@@ -192,10 +237,10 @@ function quizList(){
 }
 function startPractice(){
  const f=filters;
- const list=page==='quiz'?quizList():page==='errors'?mistakes():part==='retry'?failed():questions.filter(q=>
+ const list=page==='check'?checkList(part):page==='quiz'?quizList():page==='errors'?mistakes():part==='retry'?failed():questions.filter(q=>
  (!f.topic||q.topic===f.topic)&&(!f.source||q.src===f.source)&&
  (f.status==='all'||(f.status==='new'?!state.history[q.id]:state.history[q.id]?.wrong)));
- session={list:shuffle(list).slice(0,page==='practice'&&part!=='retry'&&+f.count||list.length),pos:0,score:0};
+ session={list:shuffle(list).slice(0,page==='practice'&&part!=='retry'&&+f.count||list.length),pos:0,score:0,results:[]};
  prepare();
 }
 function prepare(){
@@ -206,7 +251,7 @@ function practiceEnd(){
  const {list,score}=session,errors=page==='errors',quiz=page==='quiz',c=concepts.find(x=>x.id===part);
  const title=list.length?`جاوبت صح على ${score} من ${list.length}`:errors?'ما عندك أخطاء للمراجعة':'ما فيه أسئلة بهذا الاختيار';
  let go;
- if(quiz&&c)go=link('ارجع للدرس','learn/'+c.topic,'btn primary');
+ if(quiz&&c)go=link('ارجع للمفهوم','ref/'+c.id,'btn primary');
  else if(quiz){
   const s=nextStep(),low=score/list.length<.7;
   go=(low?`<p>قبل ما تكمل، مرّ على المفاهيم مرة ثانية وأعد الأسئلة.</p>`:'')+`<div class="actions">${low?button('راجع المفاهيم','at/0','primary'):''}${link(s.topic?'الدرس الجاي: '+topics[s.topic]:s.button,s.path,low?'btn':'btn primary')}${button('أعد الأسئلة','again')}</div>`;
@@ -216,13 +261,13 @@ function practiceEnd(){
 function practice(){
  const {q,seq,a,show,pos,list}=session;
  const errors=page==='errors',retry=part==='retry',quiz=page==='quiz';
- const title=errors?'أخطائي':retry?'أسئلة غلطت فيها':quiz?(topics[part]?'أسئلة '+topics[part]:'اختبر نفسك'):'تدريب';
- const intro=errors?empty('جاوب السؤال صح مرتين ورا بعض ويطلع من القائمة. باقي '+mistakes().length+' سؤال.'):retry?`<p>${link('ارجع للنتيجة','exam','')}</p>`:quiz?'':
+ const check=page==='check',title=check?'جاوب من ذاكرتك':errors?'أخطائي':retry?'أسئلة غلطت فيها':quiz?(topics[part]?'أسئلة '+topics[part]:'اختبر نفسك'):'تدريب';
+ const intro=errors?empty('جاوب السؤال صح مرتين ورا بعض ويطلع من القائمة. باقي '+mistakes().length+' سؤال.'):retry?`<p>${link('ارجع للنتيجة','exam','')}</p>`:quiz||check?'':
  `<div class="filters">${select('topic','الموضوع',{'':'كل المواضيع',...topics})}${select('source','المصدر',{'':'كل المصادر',...sources})}${select('status','الحالة',{all:'الكل',new:'جديد',wrong:'غلطت فيه'})}${select('count','عدد الأسئلة',{5:5,10:10,20:20,35:35,50:50,0:'الكل'})}</div>`;
  return `<div class="narrow"><h1>${title}</h1>${intro}<div class="space">
  ${q?`<div class="row"><small>السؤال ${pos+1} من ${list.length}</small></div>
  ${track(percent(pos+Number(show),list.length),'full')}${questionHTML(q,seq,a,show)}
- ${show?feedback(q,a)+`<div class="move">${button(pos+1===list.length?'شوف النتيجة':'السؤال التالي','next','primary')}</div>`:`<div class="actions">${q.correct.length>1?button('تأكيد الإجابة','confirm','primary',a.length!==q.correct.length?'disabled':''):''}${button('ما أعرف، اشرح لي','unknown')}</div>`}`:practiceEnd()}</div></div>`;
+ ${show?feedback(q,a)+`<div class="move">${button(pos+1<list.length?'السؤال التالي':check?'كمّل الدرس':'شوف النتيجة','next','primary')}</div>`:`<div class="actions">${q.correct.length>1?button('تأكيد الإجابة','confirm','primary',a.length!==q.correct.length?'disabled':''):''}${button('ما أعرف، اشرح لي','unknown')}</div>`}`:practiceEnd()}</div></div>`;
 }
 function reveal(unknown){
  const s=session;
@@ -230,7 +275,7 @@ function reveal(unknown){
  if(unknown)s.a=[];
  s.show=true;
  const ok=correct(s.q,s.a);
- s.score+=Number(ok);record(s.q,ok);save();render();
+ s.score+=Number(ok);record(s.q,ok);if(conceptOf[s.q.id])s.results.push([conceptOf[s.q.id].id,ok]);save();render();
  $('.feedback')?.scrollIntoView({block:'nearest'});
 }
 const target='NVIDIA ما تعلن درجة النجاح، فخلّ هدفك هنا 80٪ أو أكثر.';
@@ -311,7 +356,7 @@ function render(top=false){
  document.body.classList.toggle('in-exam',inExam);
  if(inExam){pomodoro.pause();pomodoro.close()}
  const active=document.activeElement?.dataset.action;
- main.innerHTML=({home,lessons:lessonList,learn,quiz:practice,practice,errors:practice,exam,cards:flashcards,sheet,move:transfer.page})[page]();
+ main.innerHTML=({home,lessons:lessonList,learn,ref:reference,check:practice,quiz:practice,practice,errors:practice,exam,cards:flashcards,sheet,move:transfer.page})[page]();
  const toc=$('.toc'),here=$('.toc .here');
  if(here)toc.scrollTop=here.offsetTop-toc.offsetTop-120;
  if(top){main.focus({preventScroll:true});window.scrollTo(0,0)}
@@ -324,13 +369,16 @@ function route(){
   history.replaceState(null,'','#home'); // a reload must not import again
  }
  if(page==='lessons'&&Object.hasOwn(topics,part))page='learn'; // old links
- if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||page==='learn'&&!Object.hasOwn(topics,part))page='home';
+ if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||['learn','check'].includes(page)&&!Object.hasOwn(topics,part)||page==='ref'&&!concepts.some(c=>c.id===part))page='home';
  if(page==='exam'||!state.exam)$('#timeout').hidden=true;
  document.title=(pages[page]||hidden[page])+' | NCA-GENL';
- $('nav').innerHTML=Object.entries(pages).map(([p,t])=>`<a href="#${p}" ${(page===p||p==='lessons'&&['learn','quiz'].includes(page)||p==='sheet'&&page==='cards')?'aria-current="page"':''}>${t}</a>`).join('');
+ $('nav').innerHTML=Object.entries(pages).map(([p,t])=>`<a href="#${p}" ${(page===p||p==='lessons'&&['learn','check','ref','quiz'].includes(page)||p==='sheet'&&page==='cards')?'aria-current="page"':''}>${t}</a>`).join('');
  $('nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  filters={topic:Object.hasOwn(topics,part)?part:'',source:part==='file95'?'verified95':'',status:'all',count:'20'};
- if(['practice','errors','quiz'].includes(page))startPractice();
+ if(['practice','errors','quiz','check'].includes(page)){
+  startPractice();
+  if(page==='check'&&!session.q){location.replace('#learn/'+part);return}
+ }
  if(page==='cards')startCards();
  render(true);
 }
@@ -350,11 +398,8 @@ function action(value){
  switch(type){
  case 'share':case 'copy':case 'paste':transfer.act(type);return;
  case 'print':window.print();return;
- case 'understood':{
-  const at=state.at[part]||0,c=ofTopic(part)[at];
-  if(c)state.seen[c.id]=true;
-  state.at[part]=at+1;save();render(true);return;
- }
+ case 'mode':state.mode=arg;break;
+ case 'skip':endRound(part,[]);render(true);return;
  case 'at':state.at[part]=i;save();if(page==='learn')render(true);else location.hash='learn/'+part;return;
  case 'pick':
   if(page==='exam'){
@@ -370,7 +415,8 @@ function action(value){
  case 'unknown':reveal(true);return;
  case 'next':
   session.pos++;prepare();
-  if(page==='quiz'&&!session.q&&topics[part]){state.quiz[part]={n:session.score,of:session.list.length};save()}
+  if(page==='check'&&!session.q){endRound(part,session.results);history.pushState(null,'','#learn/'+part);route();return}
+  if(page==='quiz'&&!session.q&&topics[part]){state.quiz[part]={n:session.score,of:session.list.length};ofTopic(part).forEach(c=>{state.seen[c.id]=true});save()}
   render(true);return;
  case 'again':startPractice();render(true);return;
  case 'begin':begin(i);return;
@@ -390,14 +436,8 @@ main.onclick=ev=>{
 };
 document.addEventListener('keydown',ev=>{
  if(ev.repeat||ev.altKey||ev.ctrlKey||ev.metaKey||ev.target.closest('select,input,a,summary'))return;
- if(page==='learn'&&sub!=='details'){
-  const move=ev.key==='ArrowLeft'||ev.key==='Enter'&&!ev.target.closest('button')?'understood':ev.key==='ArrowRight'?'at/'+((state.at[part]||0)-1):'';
-  const b=move&&main.querySelector(`.move [data-action="${move}"]`);
-  if(b&&!b.disabled){ev.preventDefault();action(move)}
-  return;
- }
  const activeExam=page==='exam'&&state.exam&&!state.exam.done;
- const training=['practice','errors','quiz'].includes(page)&&session?.q;
+ const training=['practice','errors','quiz','check'].includes(page)&&session?.q;
  if(!activeExam&&!training)return;
  const opts=main.querySelectorAll('.option');
  if(!opts.length)return;

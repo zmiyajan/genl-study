@@ -11,10 +11,12 @@ const domains=[
  ['Trustworthy AI',10,['ethics','alignment']]
 ];
 const pages={home:L('الرئيسية','Home'),lessons:L('الدروس','Lessons'),practice:L('تدريب','Practice'),exam:L('محاكاة','Exam'),errors:L('أخطائي','Mistakes'),sheet:L('الخلاصة','Summary')};
-const hidden={learn:L('درس','Lesson'),check:L('اختبر نفسك','Test yourself'),ref:L('مرجع','Reference'),quiz:L('أسئلة الدرس','Lesson quiz'),cards:L('بطاقات','Cards'),move:L('نقل التقدم','Move progress')}; // reachable, but not in the menu
-const sources={bank200:L('بنك 200','200 bank'),verified95:L('ملف 95','95 file'),predicted:L('متوقعة','Predicted')};
+const hidden={learn:L('درس','Lesson'),check:L('اختبر نفسك','Test yourself'),ref:L('مرجع','Reference'),quiz:L('أسئلة الدرس','Lesson quiz'),cards:L('بطاقات','Cards'),move:L('نقل التقدم','Move progress'),final:L('المراجعة النهائية','Final review'),drill:L('المراجعة النهائية','Final review')}; // reachable, but not in the menu
+const sources={bank200:L('بنك 200','200 bank'),verified95:L('ملف 95','95 file'),predicted:L('متوقعة','Predicted'),repeated:L('مكررة في البنوك','Repeated in banks')};
 const questions=[...window.BANK||[],...window.VERIFIED||[],...window.PREDICTED||[]];
 const byId=Object.fromEntries(questions.map(q=>[q.id,q]));
+// Final review: what the practice banks repeat. Each row: question id, banks, exam reports, group.
+const final=(window.FINAL||[]).filter(r=>byId[r[0]]),finalOf=g=>final.filter(r=>r[3]===+g).map(r=>byId[r[0]]);
 const lessons=order12.flatMap(t=>(window.LESSONS||[]).filter(l=>l.topic===t)),cards=window.FLASHCARDS||[];
 const concepts=window.CONCEPTS||[];
 const conceptOf={};
@@ -23,8 +25,10 @@ const ofTopic=t=>concepts.filter(c=>c.topic===t);
 const $=s=>document.querySelector(s), main=$('main');
 const escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e=escapeText;
-const button=(text,action,cls='',attrs='')=>`<button class="${cls}" data-action="${e(action)}" ${attrs}>${text}</button>`;
-const link=(text,path,cls='btn')=>`<a class="${cls}" href="#${e(path)}">${text}</a>`;
+// Buttons are flex boxes: plain text goes in one span so spaces around numbers survive bidi().
+const whole=t=>/</.test(t)?t:`<span>${t}</span>`;
+const button=(text,action,cls='',attrs='')=>`<button class="${cls}" data-action="${e(action)}" ${attrs}>${whole(text)}</button>`;
+const link=(text,path,cls='btn')=>`<a class="${cls}" href="#${e(path)}">${whole(text)}</a>`;
 const percent=(n,total)=>total?Math.round(n*100/total):0;
 const track=(n,cls='')=>`<div class="track ${cls}"><i style="width:${n}%"></i></div>`;
 const metric=(name,n,total)=>`<div class="metric"><span><bdi>${e(name)}</bdi></span>${track(percent(n,total))}<b dir="ltr">${n}/${total}</b></div>`;
@@ -115,6 +119,7 @@ function home(){
  const step=nextStep(),wrong=mistakes().length;
  const moved=transfer.done;transfer.done=null;
  return `<div class="narrow">${moved===null?'':`<p class="moved" role="status">${moved?L('✓ وصل تقدمك من الجهاز الثاني.','✓ Your progress arrived from the other device.'):L('الرابط ناقص أو غلط، وتقدمك هنا ما تغيّر. انسخ الرابط كامل وجرّب مرة ثانية.','The link is incomplete or wrong, and your progress here has not changed. Copy the whole link and try again.')}</p>`}<section class="now"><h1>${step.title}</h1><p>${step.note}</p>${link(step.button,step.path,'btn primary big')}</section>
+ <a class="last" href="#final"><b>${hidden.final}</b><span>${L(`${final.length} فكرة تتكرر في بنوك الأسئلة، مرتبة من الأكثر تكرارًا`,`${final.length} ideas that practice banks repeat, most repeated first`)}</span></a>
  <h2>${L(`طريقك للاختبار`,`Your path to the exam`)}</h2><p class="muted">${L(`امشِ بالترتيب. تقرأ كم مفهوم، وتنختبر فيها على طول، واللي تغلط فيه يرجع لك بعد شوي.`,`Go in order. Read a few concepts, get tested on them right away, and see the ones you missed again soon.`)}</p>${modeSwitch()}
  <ol class="path">${order12.map((t,i)=>{
   const n=seenIn(t),all=ofTopic(t).length,z=state.quiz[t];
@@ -122,7 +127,8 @@ function home(){
  }).join('')}
  ${pathRow(13,L('محاكاة الاختبار','Mock exam'),'exam',state.mock?`${L(`آخر نتيجة ${state.mock.score}٪`,`Last score ${state.mock.score}%`)}`:L('60 دقيقة','60 minutes'),state.mock?.score||0,state.mock,step.path==='exam')}
  ${pathRow(14,L('مراجعة الأخطاء','Review mistakes'),'errors',wrong?`${L(`${wrong} سؤال`,`To review: ${wrong}`)}`:L('ما فيه أخطاء','No mistakes'),0,state.mock&&!wrong,step.path==='errors')}
- ${pathRow(15,L('الخلاصة قبل ما تدخل','Summary before the exam'),'sheet',L('كل درس في نقاط','Every lesson in points'),0,false,step.path==='sheet')}</ol></div>`;
+ ${pathRow(15,L('الخلاصة قبل ما تدخل','Summary before the exam'),'sheet',L('كل درس في نقاط','Every lesson in points'),0,false,step.path==='sheet')}
+ ${pathRow(16,hidden.final,'final',`${L(`${final.filter(r=>mastered(byId[r[0]])).length} من ${final.length}`,`${final.filter(r=>mastered(byId[r[0]])).length} of ${final.length}`)}`,percent(final.filter(r=>mastered(byId[r[0]])).length,final.length),final.every(r=>mastered(byId[r[0]])),false)}</ol></div>`;
 }
 const points=l=>`<ul>${(l.key||[]).map(k=>`<li>${e(k)}</li>`).join('')}</ul>`;
 const example=c=>`<div class="example"><b>${L(`مثال عشان تتذكر`,`Example to remember`)}</b><mark>${e(c.ex)}</mark></div>`;
@@ -196,7 +202,29 @@ function reference(){
  return `<div class="narrow"><p><a href="#lessons">${L(`الدروس والمرجع`,`Lessons and reference`)}</a></p>${fullHTML(c,'h1')}<div class="actions">${link(L('اختبرني فيه','Test me on it'),'quiz/'+c.id,'btn primary')}${i?link(L('السابق','Previous'),'ref/'+list[i-1].id):''}${list[i+1]?link(L('التالي','Next'),'ref/'+list[i+1].id):''}</div></div>`;
 }
 function sheet(){
- return `<article class="narrow prose"><div class="row"><h1>${L(`الخلاصة`,`Summary`)}</h1><div class="row">${link(L('بطاقات المراجعة','Flashcards'),'cards')}${button(L('طباعة','Print'),'print')}</div></div>${lessons.map(l=>`<section><h3>${topics[l.topic]}</h3>${points(l)}</section>`).join('')}</article>`;
+ return `<article class="narrow prose"><div class="row"><h1>${L(`الخلاصة`,`Summary`)}</h1><div class="row">${link(hidden.final,'final')}${link(L('بطاقات المراجعة','Flashcards'),'cards')}${button(L('طباعة','Print'),'print')}</div></div>${lessons.map(l=>`<section><h3>${topics[l.topic]}</h3>${points(l)}</section>`).join('')}</article>`;
+}
+const groups3=[
+ [L('الأهم','Most important'),L('تكررت في 8 بنوك أو أكثر، أو في 5 بنوك وذكر موضوعها ناس اختبروا. لو وقتك قصير ابدأ وخلص هنا.','Repeated in 8 or more banks, or in 5 with a topic that test-takers reported. If time is short, start and finish here.')],
+ [L('مكررة كمان','Also repeated'),L('تكررت أقل، وفيها أسئلة مواقف وتفريق بين الأدوات.','Repeated less often, with scenarios and choices between tools.')],
+ [L('أساسيات سريعة','Quick basics'),L('مكررة بس سهلة. مرّ عليها مرة وحدة.','Repeated but easy. One quick pass is enough.')]
+];
+// The answer stays hidden until opened, so each row is a small memory test.
+function finalRow([id,banks,reports],n){
+ const q=byId[id],h=state.history[id],x=q.e||window.EXPLAIN?.[id]||{},c=conceptOf[id];
+ return `<li><details><summary><span class="n">${n}</span><span class="grow"><bdi class="en fq" dir="ltr" lang="en">${e(q.q)}</bdi><small>${L(`في ${banks} بنك`,`In ${banks} banks`)}${reports?L(` · ذكر موضوعه ${reports} من 9 اختبروا`,` · topic reported by ${reports} of 9 test-takers`):''}${h?` · <b class="${h.wrong?'bad':'good'}">${h.wrong?L('✗ غلطت فيه','✗ Missed'):L('✓ جاوبته','✓ Answered')}</b>`:''}</small></span></summary>
+ <div class="ans">${q.correct.map(i=>`<p class="en right-line" dir="ltr" lang="en">✓ ${e(q.options[i])}</p>`).join('')}<p>${e(x.ar||c?.ar)}</p>${x.tip?`<p class="tip">${e(x.tip)}</p>`:''}${q.note?`<p class="notice">${e(q.note)}</p>`:''}${c?link(L('افتح المفهوم','Open the concept'),'ref/'+c.id,''):''}</div></details></li>`;
+}
+function finalPage(){
+ return `<div class="narrow final"><h1>${hidden.final}</h1><p>${L(`جمعنا 21 بنك أسئلة: ملفاتك الاثنين و19 بنك عام من GitHub، وطلعنا الأفكار اللي تتكرر بينها. جاوب في بالك، وبعدها افتح السؤال وتأكد.`,`We compared 21 question banks: your two files and 19 public ones from GitHub, and kept the ideas they repeat. Answer in your head, then open the question to check.`)}</p>
+ <p class="muted">${L(`التكرار يعني إن الفكرة مهمة، وما يضمن إنها تجي في الاختبار. الأسئلة من ملفاتك وموقعك، والناقص انكتب له سؤال جديد.`,`Repetition means an idea matters. It does not guarantee it will be in the exam. The questions come from your files and this site, with new ones written for the gaps.`)}</p>
+ ${groups3.map(([t,d],g)=>{const rows=final.filter(r=>r[3]===g),k=rows.filter(r=>mastered(byId[r[0]])).length;
+  return `<section><h2>${t}</h2><p class="muted">${d}</p>${metric(L('جاوبت صح','Answered right'),k,rows.length)}<div class="actions">${link(L(`اختبرني في 20 منها`,`Test me on 20 of them`),'drill/'+g,'btn primary')}</div><ol class="flist">${rows.map((r,i)=>finalRow(r,i+1)).join('')}</ol></section>`}).join('')}</div>`;
+}
+// Twenty at a time: new and missed ones first, most repeated first.
+function drillList(){
+ const rank=q=>{const h=state.history[q.id];return h?.wrong?0:h?2:1};
+ return finalOf(part).map((q,i)=>[q,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).slice(0,20).map(x=>x[0]);
 }
 function questionHTML(q,seq,answers,show=false){
  const multi=q.correct.length>1;
@@ -238,7 +266,7 @@ function quizList(){
 }
 function startPractice(){
  const f=filters;
- const list=page==='check'?checkList(part):page==='quiz'?quizList():page==='errors'?mistakes():part==='retry'?failed():questions.filter(q=>
+ const list=page==='check'?checkList(part):page==='quiz'?quizList():page==='drill'?drillList():page==='errors'?mistakes():part==='retry'?failed():questions.filter(q=>
  (!f.topic||q.topic===f.topic)&&(!f.source||q.src===f.source)&&
  (f.status==='all'||(f.status==='new'?!state.history[q.id]:state.history[q.id]?.wrong)));
  session={list:shuffle(list).slice(0,page==='practice'&&part!=='retry'&&+f.count||list.length),pos:0,score:0,results:[]};
@@ -253,6 +281,7 @@ function practiceEnd(){
  const title=list.length?`${L(`جاوبت صح على ${score} من ${list.length}`,`You got ${score} of ${list.length} right`)}`:errors?L('ما عندك أخطاء للمراجعة','No mistakes to review'):L('ما فيه أسئلة بهذا الاختيار','No questions match this choice');
  let go;
  if(quiz&&c)go=link(L('ارجع للمفهوم','Back to the concept'),'ref/'+c.id,'btn primary');
+ else if(page==='drill')go=`<div class="actions">${button(L('20 سؤال ثانية','Another 20'),'again','primary')}${link(L('ارجع للقائمة','Back to the list'),'final')}${link(L('راجع أخطائي','Review my mistakes'),'errors')}</div>`;
  else if(quiz){
   const s=nextStep(),low=score/list.length<.7;
   go=(low?`<p>${L(`قبل ما تكمل، مرّ على المفاهيم مرة ثانية وأعد الأسئلة.`,`Before you move on, go over the concepts again and redo the questions.`)}</p>`:'')+`<div class="actions">${low?button(L('راجع المفاهيم','Review the concepts'),'at/0','primary'):''}${link(s.topic?L('الدرس الجاي: ','Next lesson: ')+topics[s.topic]:s.button,s.path,low?'btn':'btn primary')}${button(L('أعد الأسئلة','Redo the questions'),'again')}</div>`;
@@ -261,8 +290,8 @@ function practiceEnd(){
 }
 function practice(){
  const {q,seq,a,show,pos,list}=session;
- const errors=page==='errors',retry=part==='retry',quiz=page==='quiz';
- const check=page==='check',title=check?L('جاوب من ذاكرتك','Answer from memory'):errors?L('أخطائي','Mistakes'):retry?L('أسئلة غلطت فيها','Questions you missed'):quiz?(topics[part]?L('أسئلة ','Quiz: ')+topics[part]:L('اختبر نفسك','Test yourself')):L('تدريب','Practice');
+ const errors=page==='errors',retry=part==='retry',drill=page==='drill',quiz=page==='quiz'||drill;
+ const check=page==='check',title=check?L('جاوب من ذاكرتك','Answer from memory'):errors?L('أخطائي','Mistakes'):retry?L('أسئلة غلطت فيها','Questions you missed'):drill?hidden.drill+': '+groups3[part][0]:quiz?(topics[part]?L('أسئلة ','Quiz: ')+topics[part]:L('اختبر نفسك','Test yourself')):L('تدريب','Practice');
  const intro=errors?empty(L('جاوب السؤال صح مرتين ورا بعض ويطلع من القائمة. باقي ','Answer a question right twice in a row and it leaves the list. Left: ')+mistakes().length+L(' سؤال.','.')):retry?`<p>${link(L('ارجع للنتيجة','Back to the result'),'exam','')}</p>`:quiz||check?'':
  `<div class="filters">${select('topic',L('الموضوع','Topic'),{'':L('كل المواضيع','All topics'),...topics})}${select('source',L('المصدر','Source'),{'':L('كل المصادر','All sources'),...sources})}${select('status',L('الحالة','Status'),{all:L('الكل','All'),new:L('جديد','New'),wrong:L('غلطت فيه','Missed')})}${select('count',L('عدد الأسئلة','Number of questions'),{5:5,10:10,20:20,35:35,50:50,0:L('الكل','All')})}</div>`;
  return `<div class="narrow"><h1>${title}</h1>${intro}<div class="space">
@@ -357,7 +386,7 @@ function render(top=false){
  document.body.classList.toggle('in-exam',inExam);
  if(inExam){pomodoro.pause();pomodoro.close()}
  const active=document.activeElement?.dataset.action;
- main.innerHTML=({home,lessons:lessonList,learn,ref:reference,check:practice,quiz:practice,practice,errors:practice,exam,cards:flashcards,sheet,move:transfer.page})[page]();
+ main.innerHTML=({home,lessons:lessonList,learn,ref:reference,check:practice,quiz:practice,practice,errors:practice,exam,final:finalPage,drill:practice,cards:flashcards,sheet,move:transfer.page})[page]();
  bidi(main);
  const toc=$('.toc'),here=$('.toc .here');
  if(here)toc.scrollTop=here.offsetTop-toc.offsetTop-120;
@@ -371,13 +400,13 @@ function route(){
   history.replaceState(null,'','#home'); // a reload must not import again
  }
  if(page==='lessons'&&Object.hasOwn(topics,part))page='learn'; // old links
- if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||['learn','check'].includes(page)&&!Object.hasOwn(topics,part)||page==='ref'&&!concepts.some(c=>c.id===part))page='home';
+ if(!Object.hasOwn(pages,page)&&!Object.hasOwn(hidden,page)||['learn','check'].includes(page)&&!Object.hasOwn(topics,part)||page==='ref'&&!concepts.some(c=>c.id===part)||page==='drill'&&!['0','1','2'].includes(part))page='home';
  if(page==='exam'||!state.exam)$('#timeout').hidden=true;
  document.title=(pages[page]||hidden[page])+' | NCA-GENL';
- $('nav').innerHTML=Object.entries(pages).map(([p,t])=>`<a href="#${p}" ${(page===p||p==='lessons'&&['learn','check','ref','quiz'].includes(page)||p==='sheet'&&page==='cards')?'aria-current="page"':''}>${t}</a>`).join('');
+ $('nav').innerHTML=Object.entries(pages).map(([p,t])=>`<a href="#${p}" ${(page===p||p==='lessons'&&['learn','check','ref','quiz'].includes(page)||p==='sheet'&&['cards','final','drill'].includes(page))?'aria-current="page"':''}>${t}</a>`).join('');
  $('nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  filters={topic:Object.hasOwn(topics,part)?part:'',source:part==='file95'?'verified95':'',status:'all',count:'20'};
- if(['practice','errors','quiz','check'].includes(page)){
+ if(['practice','errors','quiz','check','drill'].includes(page)){
   startPractice();
   if(page==='check'&&!session.q){location.replace('#learn/'+part);return}
  }

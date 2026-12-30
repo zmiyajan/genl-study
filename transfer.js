@@ -3,8 +3,8 @@
 const transfer=(()=>{
  const SITE='https://zmiyajan.github.io/genl-study/';
  // Fixed layout: 2 bits per question, 1 per concept, 2 per card, then bytes per topic and the last mock score.
- const layout=()=>[questions.length*2,concepts.length,cards.length*2].map(n=>Math.ceil(n/8));
- const size=()=>layout().reduce((a,b)=>a+b)+order12.length*3+1;
+ const layout=(n=questions.length)=>[n*2,concepts.length,cards.length*2].map(n=>Math.ceil(n/8));
+ const size=n=>layout(n).reduce((a,b)=>a+b)+order12.length*3+1;
  const sum=bytes=>bytes.reduce((a,b)=>(a*31+b)%65521,7);
  function pack(){
   const out=[];
@@ -21,11 +21,13 @@ const transfer=(()=>{
  function unpack(code){
   let bytes;
   try{if(code[0]!=='1')return false;bytes=[...atob(code.slice(1).replace(/-/g,'+').replace(/_/g,'/'))].map(c=>c.charCodeAt(0))}catch{return false}
-  if(bytes.length!==size()+2)return false;
+  // Links made before the "repeated" questions were added hold fewer questions.
+  const total=[questions.length,questions.filter(q=>q.src!=='repeated').length].find(n=>bytes.length===size(n)+2);
+  if(!total)return false;
   const check=bytes.splice(-2);
   if(sum(bytes)!==check[0]*256+check[1])return false;
-  const [a,b,c]=layout(),read=(from,i,width)=>bytes[from+(i*width>>3)]>>(i*width&7)&(1<<width)-1;
-  questions.forEach((q,i)=>{const v=read(0,i,2);if(v)state.history[q.id]={streak:v-1,wrong:v<3,ok:v>1}});
+  const [a,b,c]=layout(total),read=(from,i,width)=>bytes[from+(i*width>>3)]>>(i*width&7)&(1<<width)-1;
+  questions.slice(0,total).forEach((q,i)=>{const v=read(0,i,2);if(v)state.history[q.id]={streak:v-1,wrong:v<3,ok:v>1}});
   concepts.forEach((x,i)=>{if(read(a,i,1))state.seen[x.id]=true});
   cards.forEach((x,i)=>{const v=read(a+b,i,2);if(v)state.known[x.id]=v===2});
   let p=a+b+c;

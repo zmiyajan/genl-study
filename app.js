@@ -237,7 +237,7 @@ function questionHTML(q,seq,answers,show=false){
   const style=show?(right?'right':chosen?'incorrect':''):chosen?'selected':'';
   const label=show?(right?(chosen?'✓ Your answer is correct':'✓ Correct answer'):chosen?'✗ Your answer':''):'';
   return button(`<b>${k+1}</b><span class="grow">${e(q.options[i])}${label?'<br><strong class="'+(right?'good':'bad')+'">'+label+'</strong>':''}</span>`,'pick/'+i,'option '+style,`dir="ltr" lang="en" aria-pressed="${chosen}" ${show?'disabled':''}`);
- }).join('')}`;
+ }).join('')}${figures.hasMath(q.options.join(' '))?figures.mathSwitch:''}`;
 }
 function feedback(q,a){
  const x=q.e||window.EXPLAIN?.[q.id]||{},c=conceptOf[q.id],ok=correct(q,a);
@@ -389,7 +389,7 @@ function render(top=false){
  if(inExam){pomodoro.pause();pomodoro.close()}
  const active=document.activeElement?.dataset.action;
  main.innerHTML=({home,lessons:lessonList,learn,ref:reference,check:practice,quiz:practice,practice,errors:practice,exam,final:finalPage,drill:practice,cards:flashcards,sheet,move:transfer.page})[page]();
- bidi(main);
+ figures.inline(main);bidi(main);
  const toc=$('.toc'),here=$('.toc .here');
  if(here)toc.scrollTop=here.offsetTop-toc.offsetTop-120;
  if(top){main.focus({preventScroll:true});window.scrollTo(0,0)}
@@ -423,7 +423,7 @@ main.onchange=ev=>{
   render();main.querySelector(`[data-filter="${el.dataset.filter}"]`).focus({preventScroll:true});
  }
 };
-main.oninput=ev=>{if(ev.target.matches('.search:not(#paste)')){query=ev.target.value;$('#found').innerHTML=found();bidi($('#found'))}};
+main.oninput=ev=>{if(ev.target.matches('.search:not(#paste)')){query=ev.target.value;$('#found').innerHTML=found();figures.inline($('#found'));bidi($('#found'))}};
 function action(value){
  const [type,arg]=value.split('/'),i=Number(arg),ex=state.exam;
  if(page==='exam'&&ex&&!ex.done&&Date.now()>=ex.end){finish(true);return}

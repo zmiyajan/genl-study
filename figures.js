@@ -145,5 +145,27 @@ const figures=(()=>{
   return picture(art,ART_TEXT[id]||(last[0]==='#'?last.slice(1):''))+figs.filter((s,i)=>i!==at&&!s.startsWith('flow')).map(draw).join('');
  };
  const mathOf=id=>MORE[id].figs.filter(s=>s.startsWith('math')).map(draw).join('');
- return {MORE,html,mathOf};
+ // Formulas inside sentences, questions and options: each one gets the standard form next to the typed form.
+ const K='\\sqrt{d_{k}}',INLINE=[
+  [/softmax\(QKᵀ\/√d[ₖk]\)V/,`\\text{softmax}(\\frac{Q K^{T}}{${K}}) V`],
+  [/cos = \(A·B\) \/ \(\|A\| × \|B\|\)/,'\\text{cos}(A, B) = \\frac{A · B}{‖A‖ × ‖B‖}'],
+  [/1\/√d[ₖk]/,`\\frac{1}{${K}}`],[/√d[ₖk]/,K],[/Q·Kᵀ/,'Q · K^{T}'],[/QKᵀ/,'Q K^{T}'],
+  [/O\(n(?:²|\^2)\)/,'O(n^{2})'],[/O\(n × w\)/,'O(n × w)'],[/O\(log n\)/,'O(\\text{log } n)'],[/O\(n\)/,'O(n)'],[/O\(1\)/,'O(1)'],[/R²/,'R^{2}']];
+ const ANY=RegExp(INLINE.map(x=>x[0].source).join('|'));
+ const hasMath=t=>ANY.test(t);
+ function inline(root){
+  if(!root)return;
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walk.nextNode())if(hasMath(walk.currentNode.data)&&!walk.currentNode.parentElement.closest('svg,math,.f-plain,.im,select,textarea'))nodes.push(walk.currentNode);
+  for(let n of nodes)for(let m;m=n.data.match(ANY);){
+   const at=n.splitText(m.index),after=at.splitText(m[0].length),tex=INLINE.find(x=>x[0].test(m[0]))[1],el=document.createElement('span');
+   // A long formula in a question stands on its own line with the switch under it.
+   const big=m[0].startsWith('softmax')&&at.parentElement.matches('.question');
+   if(big)after.data=after.data.replace(/^,/,'');
+   el.className=big?'im im-big':'im';el.dir='ltr';el.lang='en';
+   el.innerHTML=`<span class="im-m"><math${/^(softmax|cos)/.test(m[0])?' displaystyle="true"':''}>${formula(tex)}</math></span><span class="im-p">${esc(m[0])}</span>${big?mathSwitch:''}`;
+   at.replaceWith(el);n=after;
+  }
+ }
+ return {MORE,html,mathOf,inline,hasMath,mathSwitch};
 })();

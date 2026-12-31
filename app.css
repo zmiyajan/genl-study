@@ -151,6 +151,8 @@ button:disabled{opacity:.45;cursor:default}
 [data-math=simple] .f-math,[data-math=simple] .to-plain,:root:not([data-math=simple]) .to-math{display:none}[data-math=simple] .f-plain{display:flex}
 .math-switch{display:block;margin:6px auto 0;min-height:36px;padding:4px 12px;border:0;background:none;color:var(--blue);font-size:15px}
 .math-switch:hover{text-decoration:underline}
+.im{white-space:nowrap}.im math{font-size:1.12em;color:inherit}.im-p,[data-math=simple] .im-m{display:none}[data-math=simple] .im-p{display:inline}
+.im-big{display:block;margin:12px 0;text-align:center}.im-big math{font-size:1.2em}.im-big .math-switch{font-weight:400}
 .fig-math{padding:16px 14px 10px}
 .f-vs{display:flex;flex-wrap:wrap;gap:12px}.f-vs>div{flex:1 1 170px}
 .f-vs div{border:1px solid var(--edge);border-radius:9px;background:var(--bg);padding:12px 14px}.f-vs .hot{border-color:var(--blue);background:var(--sky)}

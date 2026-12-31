@@ -47,7 +47,7 @@ key:['Supervised = labels، unsupervised = clustering','Overfitting = training �
 {topic:'transformer',title:'كيف يشتغل الـ Transformer',titleEn:'Transformer Architecture',minutes:8,html:`
 <p>الـ transformer أساس كل الـ LLMs، من ورقة <b>Attention Is All You Need</b>. ميزته إنه يعالج الجملة كلها بالتوازي، مو كلمة كلمة مثل RNN.</p>
 <h3>Self-attention بمثال مكتبة</h3><ul><li><b>Query (Q)</b>: وش أدور عليه؟</li><li><b>Key (K)</b>: عنوان كل كتاب.</li><li><b>Value (V)</b>: محتوى الكتاب.</li></ul>
-<p>نقارن Q مع K، نقسم على √d<sub>k</sub> عشان الأرقام ما تكبر وتخرب الـ softmax، فتطلع الأوزان، ثم نجمع V حسبها.</p>
+<p>نقارن Q مع K، نقسم على √dₖ عشان الأرقام ما تكبر وتخرب الـ softmax، فتطلع الأوزان، ثم نجمع V حسبها.</p>
 <h3>القطع الباقية</h3><ul><li><b>Multi-head</b>: كل head يركز على علاقة مختلفة.</li><li><b>Positional encoding / RoPE</b>: يعطي ترتيب الكلمات.</li><li><b>FFN</b>: تحويل غير خطي لكل token لحاله.</li><li><b>LayerNorm + residual</b>: يثبتون الـ training. <b>RMSNorm</b> نسخة أخف.</li><li><b>Causal mask</b>: يمنع النموذج يشوف الكلمات الجاية.</li></ul>
 <h3>ثلاث عائلات</h3><table><tr><th>النوع</th><th>مثال</th><th>يناسب</th></tr><tr><td>Encoder-only</td><td>BERT</td><td>فهم وتصنيف و embeddings</td></tr><tr><td>Decoder-only</td><td>GPT</td><td>توليد نص</td></tr><tr><td>Encoder-decoder</td><td>T5</td><td>ترجمة وتلخيص</td></tr></table>
 <h3>الأداء</h3><ul><li>حساب الـ attention يزيد بشكل تربيعي O(n²) مع طول النص.</li><li><b>KV cache</b>: يحفظ K و V القديمة بدل ما يعيد حسابها.</li><li><b>GQA</b>: كذا query head يتشاركون K و V، فالذاكرة أقل.</li><li><b>FlashAttention</b>: نفس النتيجة بذاكرة أقل وسرعة أعلى.</li><li><b>MoE</b>: خبراء كثير، ويشتغل بعضهم بس لكل token.</li></ul>`,

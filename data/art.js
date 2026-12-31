@@ -223,7 +223,7 @@ window.ART={
     <text x="44" y="27" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--ink)">Query</text>
     <text x="115" y="27" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--ink)">Keys</text>
     <text x="184" y="27" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--ink)">Q · K</text>
-    <text x="248" y="27" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--ink)">÷ √dₖ</text>
+    <text x="248" y="27" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--ink)">÷ √d<tspan dy="4" font-size="11">k</tspan></text>
     <text x="318" y="27" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--ink)">Softmax</text>
     <text x="427" y="27" text-anchor="middle" style="font-size:15px;font-weight:600;fill:var(--ink)">× V</text>
     <rect x="15" y="85" width="43" height="28" rx="7" style="fill:var(--sky);stroke:var(--blue);stroke-width:1.2"/>

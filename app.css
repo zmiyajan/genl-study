@@ -132,7 +132,7 @@ button:disabled{opacity:.45;cursor:default}
 .fig .axis{stroke:var(--edge);stroke-width:1.5}.fig .thin{stroke:var(--edge);stroke-width:1}.fig .dash{stroke:var(--soft);stroke-width:1.5;stroke-dasharray:4 5}.fig .dashed{stroke-dasharray:5 6}
 .fig .d0{fill:var(--soft)}.fig .d1{fill:var(--blue)}.fig .d2{fill:var(--good)}.fig .d3{fill:var(--bad)}
 .fig .ring{fill:none;stroke:var(--soft);stroke-width:1.3;stroke-dasharray:3 4}
-.fig .frame{fill:var(--sky);stroke:var(--sky-edge)}.fig .bar{fill:var(--blue);stroke:var(--hover)}
+.fig .frame{fill:var(--sky);stroke:var(--sky-edge)}.fig .column{fill:var(--blue);stroke:var(--hover)}
 .fig .sun{fill:var(--pen);stroke:none}.fig path.hill{fill:var(--good);stroke:none}.fig .n1{fill:var(--soft)}.fig .n2{fill:var(--edge)}
 .fig .mid{fill:var(--blue)}.fig .end{fill:var(--good)}.fig .gone{fill:none;stroke:var(--edge);stroke-width:1.5;stroke-dasharray:3 3}
 .f-box,.f-chip{display:block;padding:9px 12px;border:1px solid var(--edge);border-radius:9px;background:var(--bg);text-align:center}
